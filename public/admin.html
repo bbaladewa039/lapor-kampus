@@ -841,10 +841,10 @@
             document.getElementById('p-deskripsi').innerText = p.deskripsi || '-';
             const fotos = parseFotos(p.foto_bukti);
             const fotoBox = document.getElementById('p-foto-box');
-            if (fotos.length) {
+                        if (fotos.length) {
                 fotoBox.className = 'photo-grid';
                 fotoBox.innerHTML = fotos.map(url =>
-                    `<img src="${url}" alt="Foto Bukti" onclick="window.open('${url}', '_blank')" title="Klik untuk memperbesar">`
+                    `<img src="${url}" class="foto-bukti-thumb" alt="Foto Bukti" onclick="bukaLightbox('${url}')" title="Klik untuk memperbesar">`
                 ).join('');
             } else {
                 fotoBox.className = 'photo-box';
@@ -1027,7 +1027,75 @@
             }
         });
 
+        let currentZoom = 1;
+
+        function bukaLightbox(src) {
+            const overlay = document.getElementById('fotoLightbox');
+            const img = document.getElementById('lightboxImg');
+            img.src = src;
+            currentZoom = 1;
+            img.style.transform = 'scale(1)';
+            img.style.cursor = 'zoom-in';
+            overlay.classList.add('active');
+        }
+
+        function tutupLightbox(e) {
+            // Tutup hanya jika klik tombol X atau area gelap di luar gambar
+            if (e && e.target !== document.getElementById('fotoLightbox') && !e.target.classList.contains('lightbox-close')) {
+                return;
+            }
+            document.getElementById('fotoLightbox').classList.remove('active');
+            document.getElementById('lightboxImg').src = '';
+            currentZoom = 1;
+        }
+
+        function ubahZoom(delta) {
+            currentZoom = Math.min(Math.max(currentZoom + delta, 0.5), 3);
+            const img = document.getElementById('lightboxImg');
+            img.style.transform = `scale(${currentZoom})`;
+            img.style.cursor = currentZoom > 1 ? 'zoom-out' : 'zoom-in';
+        }
+
+        function resetZoom() {
+            currentZoom = 1;
+            const img = document.getElementById('lightboxImg');
+            img.style.transform = 'scale(1)';
+            img.style.cursor = 'zoom-in';
+        }
+
+        function toggleZoomFoto(e) {
+            e.stopPropagation();
+            currentZoom = currentZoom > 1 ? 1 : 2;
+            const img = document.getElementById('lightboxImg');
+            img.style.transform = `scale(${currentZoom})`;
+            img.style.cursor = currentZoom > 1 ? 'zoom-out' : 'zoom-in';
+        }
+
+        // Tutup dengan tombol ESC di keyboard
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const overlay = document.getElementById('fotoLightbox');
+                if (overlay && overlay.classList.contains('active')) {
+                    tutupLightbox();
+                }
+            }
+        });
+
         loadAll();
     </script>
+    
+    <!-- Lightbox Modal Preview & Zoom Foto -->
+    <div id="fotoLightbox" class="lightbox-overlay" onclick="tutupLightbox(event)">
+        <button type="button" class="lightbox-close" onclick="tutupLightbox()">&times;</button>
+        <div class="lightbox-img-wrapper">
+            <img id="lightboxImg" class="lightbox-img" src="" alt="Preview Foto Bukti" onclick="toggleZoomFoto(event)">
+        </div>
+        <div class="lightbox-controls" onclick="event.stopPropagation()">
+            <button type="button" class="lightbox-btn" onclick="ubahZoom(-0.25)">− Zoom Out</button>
+            <button type="button" class="lightbox-btn" onclick="resetZoom()">Reset (100%)</button>
+            <button type="button" class="lightbox-btn" onclick="ubahZoom(0.25)">+ Zoom In</button>
+        </div>
+    </div>
+
 </body>
 </html>

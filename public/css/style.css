@@ -1340,3 +1340,92 @@ body:has(.modal-overlay.show) {
     background: #eee8de;
     margin: 4px 0;
 }
+
+/* Lightbox / Modal Preview & Zoom Foto */
+.lightbox-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 9999;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    padding: 20px;
+}
+
+.lightbox-overlay.active {
+    display: flex;
+}
+
+.lightbox-img-wrapper {
+    max-width: 90vw;
+    max-height: 78vh;
+    overflow: auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.lightbox-img {
+    max-width: 90vw;
+    max-height: 78vh;
+    object-fit: contain;
+    border-radius: 8px;
+    transition: transform 0.2s ease;
+    cursor: zoom-in;
+    transform-origin: center center;
+}
+
+.lightbox-controls {
+    margin-top: 14px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.lightbox-btn {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background 0.15s;
+}
+
+.lightbox-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.lightbox-close {
+    position: fixed;
+    top: 18px;
+    right: 24px;
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    font-size: 22px;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.lightbox-close:hover {
+    background: rgba(220, 53, 69, 0.85);
+}
+
+/* Efek hover pada thumbnail foto bukti */
+.foto-bukti-thumb {
+    cursor: zoom-in;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.foto-bukti-thumb:hover {
+    transform: scale(1.04);
+    opacity: 0.9;
+}
