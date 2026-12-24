@@ -132,18 +132,22 @@
             </div>
         </section>
 
-        <!-- TABS -->
-        <div class="tabs">
-            <button class="tab-btn active" id="tab-pengaduan" onclick="switchTab('pengaduan')">
-                <i class="fa-regular fa-clipboard"></i> Kelola Pengaduan
-            </button>
-            <button class="tab-btn" id="tab-kategori" onclick="switchTab('kategori')">
-                <i class="fa-solid fa-tag"></i> Kategori Fasilitas
-            </button>
-            <button class="tab-btn" id="tab-pengguna" onclick="switchTab('pengguna')">
-                <i class="fa-solid fa-users"></i> Kelola Akun
-            </button>
-        </div>
+            <!-- TABS -->
+            <div class="tabs">
+                <button class="tab-btn active" id="tab-pengaduan" onclick="switchTab('pengaduan')">
+                    <i class="fa-regular fa-clipboard"></i> Kelola Pengaduan
+                </button>
+                <button class="tab-btn" id="tab-riwayat" onclick="switchTab('riwayat')">
+                    <i class="fa-solid fa-clock-rotate-left"></i> Riwayat Selesai
+                </button>
+                <button class="tab-btn" id="tab-kategori" onclick="switchTab('kategori')">
+                    <i class="fa-solid fa-tag"></i> Kategori Fasilitas
+                </button>
+                <button class="tab-btn" id="tab-pengguna" onclick="switchTab('pengguna')">
+                    <i class="fa-solid fa-users"></i> Kelola Akun
+                </button>
+            </div>
+
 
         <!-- VIEW 1: KELOLA PENGADUAN -->
         <section id="view-pengaduan" class="card">
@@ -203,6 +207,38 @@
                 </table>
             </div>
         </section>
+
+        <!-- VIEW: RIWAYAT SELESAI -->
+        <section id="view-riwayat" class="card hidden">
+            <div class="card-toolbar">
+                <div class="card-head-title">
+                    <h3>Riwayat Pengaduan Selesai</h3>
+                    <p>Daftar laporan yang telah selesai ditangani.</p>
+                </div>
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="search-riwayat" placeholder="Cari riwayat selesai..." oninput="renderRiwayat()">
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Pelapor &amp; ID</th>
+                            <th>Masalah &amp; Lokasi</th>
+                            <th>Kategori</th>
+                            <th>Status</th>
+                            <th style="text-align:right;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="riwayat-body">
+                        <tr><td colspan="5" style="text-align:center; padding:30px; color:#64748b;">Memuat riwayat...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
 
         <!-- VIEW 2: KATEGORI FASILITAS -->
         <section id="view-kategori" class="card hidden">
@@ -506,11 +542,12 @@
         }
 
         function switchTab(tab) {
-            ['pengaduan', 'kategori', 'pengguna'].forEach(t => {
+            ['pengaduan', 'riwayat', 'kategori', 'pengguna'].forEach(t => {
                 document.getElementById(`view-${t}`).classList.toggle('hidden', tab !== t);
                 document.getElementById(`tab-${t}`).classList.toggle('active', tab === t);
             });
         }
+
 
         /* ================= NOTIFIKASI ================= */
         function toggleNotif() {
@@ -574,8 +611,10 @@
 
             updateNotif();
             renderPengaduan();
+            renderRiwayat();
             renderKategori();
             renderUsers();
+
         }
 
         /* ================= FILTER, TABEL & GRAFIK ================= */
@@ -587,6 +626,9 @@
             const fBulan = document.getElementById('filter-bulan').value;
 
             return allReports.filter(p => {
+                // Sembunyikan yang sudah 'Selesai' dari daftar pengaduan aktif
+                if (!fStatus && p.status === 'Selesai') return false;
+
                 const matchKw = formatCode(p.id_pengaduan).toLowerCase().includes(kw) ||
                     p.nama_pelapor.toLowerCase().includes(kw) ||
                     p.judul_pengaduan.toLowerCase().includes(kw) ||
@@ -598,6 +640,7 @@
                 return matchKw && matchRole && matchStatus && matchKat && matchBulan;
             });
         }
+
 
         function renderPengaduan() {
             const filtered = getFilteredReports();
@@ -631,6 +674,45 @@
             }
 
             updateCharts(filtered);
+        }
+
+        function renderRiwayat() {
+            const kw = (document.getElementById('search-riwayat')?.value || '').toLowerCase();
+            const selesai = allReports.filter(p => {
+                if (p.status !== 'Selesai') return false;
+                return formatCode(p.id_pengaduan).toLowerCase().includes(kw) ||
+                    p.nama_pelapor.toLowerCase().includes(kw) ||
+                    p.judul_pengaduan.toLowerCase().includes(kw) ||
+                    p.lokasi.toLowerCase().includes(kw);
+            });
+
+            const tbody = document.getElementById('riwayat-body');
+            if (!selesai.length) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:32px; color:#64748b;">Belum ada riwayat pengaduan selesai.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = selesai.map(p => {
+                const roleBadge = p.role_pelapor === 'dosen'
+                    ? '<span class="badge-dosen"><i class="fa-solid fa-star"></i> Dosen</span>'
+                    : '<span class="badge-mhs">Mahasiswa</span>';
+                return `
+                <tr>
+                    <td>
+                        <div class="main-txt">${p.nama_pelapor} ${roleBadge}</div>
+                        <div class="sub-txt">${formatCode(p.id_pengaduan)} &bull; ${formatTanggal(p.created_at)}</div>
+                    </td>
+                    <td>
+                        <div class="main-txt">${p.judul_pengaduan}</div>
+                        <div class="sub-txt">${p.lokasi}</div>
+                    </td>
+                    <td>${p.nama_kategori}</td>
+                    <td><span class="badge ${badgeClass(p.status)}">${p.status}</span></td>
+                    <td style="text-align:right; white-space:nowrap;">
+                        <button class="btn-outline" style="padding:6px 12px; font-size:12.5px;" onclick="openProsesModal(${p.id_pengaduan})">Lihat Detail</button>
+                    </td>
+                </tr>`;
+            }).join('');
         }
 
         function updateCharts(data) {
