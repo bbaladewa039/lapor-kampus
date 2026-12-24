@@ -210,14 +210,25 @@
 
         <!-- VIEW: RIWAYAT SELESAI -->
         <section id="view-riwayat" class="card hidden">
-            <div class="card-toolbar">
-                <div class="card-head-title">
-                    <h3>Riwayat Pengaduan Selesai</h3>
-                    <p>Daftar laporan yang telah selesai ditangani.</p>
+            <div class="card-toolbar toolbar-stacked">
+                <div class="toolbar-row">
+                    <div class="card-head-title" style="flex:1;">
+                        <h3>Riwayat Pengaduan Selesai</h3>
+                        <p>Daftar laporan yang telah selesai ditangani.</p>
+                    </div>
+                    <div class="toolbar-actions">
+                        <button class="btn-outline" onclick="exportCSVRiwayat()" title="Export Riwayat Selesai ke CSV">
+                            <i class="fa-solid fa-file-csv"></i> CSV
+                        </button>
+                        <button class="btn-outline" onclick="window.print()" title="Cetak Riwayat Selesai">
+                            <i class="fa-solid fa-print"></i> Cetak
+                        </button>
+                    </div>
                 </div>
+
                 <div class="search-box">
                     <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" id="search-riwayat" placeholder="Cari riwayat selesai..." oninput="renderRiwayat()">
+                    <input type="text" id="search-riwayat" placeholder="Cari ID, pelapor, judul, atau lokasi..." oninput="renderRiwayat()">
                 </div>
             </div>
 
@@ -904,6 +915,45 @@
             a.download = fBulan ? `Rekap_Pengaduan_${fBulan}.csv` : 'Rekap_Pengaduan_UNBAJA.csv';
             a.click();
             showToast('Rekap CSV berhasil diunduh!');
+        }
+
+            function exportCSVRiwayat() {
+            const kw = (document.getElementById('search-riwayat')?.value || '').toLowerCase();
+            const data = allReports.filter(p => {
+                if (p.status !== 'Selesai') return false;
+                return formatCode(p.id_pengaduan).toLowerCase().includes(kw) ||
+                    p.nama_pelapor.toLowerCase().includes(kw) ||
+                    p.judul_pengaduan.toLowerCase().includes(kw) ||
+                    p.lokasi.toLowerCase().includes(kw);
+            });
+
+            if (!data.length) {
+                showToast('Tidak ada data riwayat selesai untuk diunduh.', true);
+                return;
+            }
+
+            const headers = ['ID', 'Pelapor', 'Role', 'NIM/NIDN', 'Judul', 'Kategori', 'Lokasi', 'Status', 'Tanggal', 'Tanggapan Admin'];
+            const rows = data.map(p => [
+                formatCode(p.id_pengaduan),
+                `"${p.nama_pelapor}"`,
+                p.role_pelapor,
+                p.nim || '-',
+                `"${p.judul_pengaduan}"`,
+                `"${p.nama_kategori}"`,
+                `"${p.lokasi}"`,
+                p.status,
+                formatTanggal(p.created_at),
+                `"${(p.tanggapan_admin || '-').replace(/"/g, '""')}"`
+            ]);
+
+            const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Riwayat_Pengaduan_Selesai_UNBAJA.csv';
+            a.click();
+            showToast('CSV riwayat selesai berhasil diunduh!');
         }
 
         /* ================= MODAL PROSES ================= */
