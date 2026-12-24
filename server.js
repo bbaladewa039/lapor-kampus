@@ -10,21 +10,18 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 
-// Konfigurasi multer untuk mengunggah file
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        const uploadDir = 'public/uploads/';
-        if (!fs.existsSync(uploadDir)) {
-            fs.mkdirSync(uploadDir, { recursive: true });
-        }
-        cb(null, uploadDir);
-    },
-    filename: (req, file, cb) => {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-        cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
-    }
+// Konfigurasi multer menggunakan memoryStorage (aman untuk Vercel serverless)
+const storage = multer.memoryStorage();
+const upload = multer({
+    storage: storage,
+    limits: { fileSize: 2 * 1024 * 1024 } // Maksimal 2MB per foto
 });
-const upload = multer({ storage: storage });
+
+// Helper: ubah file buffer dari multer menjadi Base64 Data URL
+function filesToBase64(files) {
+    if (!files || !files.length) return [];
+    return files.map(f => `data:${f.mimetype};base64,${f.buffer.toString('base64')}`);
+}
 
 // Helper: baca foto_bukti (bisa JSON array multi-foto atau 1 string lama)
 function parseFotos(val) {
@@ -37,9 +34,9 @@ function parseFotos(val) {
     }
 }
 
-// Helper untuk menghapus file foto fisik jika ada
+// Helper untuk menghapus file foto fisik jika ada (lewati jika Base64)
 function hapusFileFoto(fotoPath) {
-    if (!fotoPath) return;
+    if (!fotoPath || fotoPath.startsWith('data:')) return;
     const fullPath = path.join(__dirname, 'public', fotoPath);
     if (fs.existsSync(fullPath)) {
         fs.unlink(fullPath, (err) => {
@@ -57,7 +54,8 @@ async function verifikasiPassword(inputPassword, storedPassword) {
 }
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '15mb' }));
+app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 app.use(express.static('public'));
 
 // 1. API Login (validasi email, password bcrypt, & role sesuai tab)
@@ -139,13 +137,11 @@ app.get('/api/pengaduan', (req, res) => {
     });
 });
 
-// 5. API Tambah Pengaduan (Multi Foto, maks 5)
+// 5. API Tambah Pengaduan (Multi Foto Base64, maks 5)
 app.post('/api/pengaduan', upload.array('foto_bukti', 5), (req, res) => {
     const { id_user, id_kategori, judul_pengaduan, lokasi, deskripsi } = req.body;
-    const files = req.files || [];
-    const foto_bukti = files.length
-        ? JSON.stringify(files.map(f => `/uploads/${f.filename}`))
-        : null;
+    const base64Fotos = filesToBase64(req.files);
+    const foto_bukti = base64Fotos.length ? JSON.stringify(base64Fotos) : null;
 
     const query = `
         INSERT INTO pengaduan (id_user, id_kategori, judul_pengaduan, lokasi, deskripsi, foto_bukti)
@@ -167,7 +163,7 @@ app.put('/api/pengaduan/:id', (req, res) => {
     });
 });
 
-// 7. API Hapus Pengaduan (Admin / Mahasiswa) + Hapus Semua File Foto
+// 7. API Hapus Pengaduan (Admin / Mahasiswa) + Hapus Semua File Foto Lama
 app.delete('/api/pengaduan/:id', (req, res) => {
     db.query('SELECT foto_bukti FROM pengaduan WHERE id_pengaduan = ?', [req.params.id], (err, results) => {
         if (err) return res.status(500).json({ error: err.message });
@@ -245,7 +241,7 @@ app.put('/api/users/:id/password', (req, res) => {
     });
 });
 
-// 13. API Edit Pengaduan (Khusus status "Menunggu" oleh Pelapor) + Multi Foto
+// 13. API Edit Pengaduan (Khusus status "Menunggu" oleh Pelapor) + Multi Foto Base64
 app.put('/api/pengaduan/:id/edit', upload.array('foto_bukti', 5), (req, res) => {
     const { id_kategori, judul_pengaduan, lokasi, deskripsi, keep_fotos } = req.body;
     db.query('SELECT status, foto_bukti FROM pengaduan WHERE id_pengaduan = ?', [req.params.id], (err, results) => {
@@ -258,10 +254,10 @@ app.put('/api/pengaduan/:id/edit', upload.array('foto_bukti', 5), (req, res) => 
         const oldFotos = parseFotos(results[0].foto_bukti);
         const kept = keep_fotos ? JSON.parse(keep_fotos) : [];
 
-        // Hapus file fisik foto lama yang tidak dipertahankan
+        // Hapus file fisik foto lama (hanya jika bukan Base64) yang tidak dipertahankan
         oldFotos.filter(f => !kept.includes(f)).forEach(f => hapusFileFoto(f));
 
-        const newFotos = (req.files || []).map(f => `/uploads/${f.filename}`);
+        const newFotos = filesToBase64(req.files);
         const finalFotos = [...kept, ...newFotos].slice(0, 5);
         const foto_bukti = finalFotos.length ? JSON.stringify(finalFotos) : null;
 
