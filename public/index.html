@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LaporKampus UNBAJA - Portal Pengaduan Fasilitas Kampus</title>
+    <link rel="icon" type="image/png" href="img/unbaja.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/login.css">
+    <style>
+        /* Modal Panduan (mandiri agar langsung jalan tanpa ubah login.css) */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(28, 25, 23, 0.55);
+            backdrop-filter: blur(2px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 9999;
+        }
+        .modal-overlay.show {
+            display: flex;
+        }
+        .modal {
+            background: #ffffff;
+            width: 100%;
+            max-width: 500px;
+            border-radius: 16px;
+            border: 1px solid #e7e1d7;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.18);
+            overflow: hidden;
+            animation: modalPop 0.2s ease;
+        }
+        @keyframes modalPop {
+            from { opacity: 0; transform: scale(0.95) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 22px;
+            border-bottom: 1px solid #eee8de;
+        }
+        .modal-header h3 {
+            margin: 0;
+            font-family: 'Merriweather', serif;
+            font-size: 16px;
+            color: #1c1917;
+        }
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            line-height: 1;
+            color: #78716c;
+            cursor: pointer;
+            padding: 0 4px;
+        }
+        .modal-close:hover {
+            color: #1c1917;
+        }
+        .modal-body {
+            padding: 20px 22px;
+            font-size: 13.5px;
+            line-height: 1.65;
+            color: #44403c;
+            text-align: left;
+        }
+        .modal-body ol {
+            padding-left: 18px;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .modal-footer {
+            padding: 14px 22px;
+            border-top: 1px solid #eee8de;
+            display: flex;
+            justify-content: flex-end;
+            background: #faf7f2;
+        }
+        .btn-modal-ok {
+            background: #e06d2c;
+            color: #ffffff;
+            border: none;
+            padding: 9px 20px;
+            border-radius: 8px;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .btn-modal-ok:hover {
+            background: #c85b1e;
+        }
+        body:has(.modal-overlay.show) {
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <header class="navbar">
+        <a href="index.html" class="brand">
+            <img src="img/unbaja.png" alt="Logo UNBAJA">
+            <span class="brand-name">LaporKampus2</span>
+            <span class="brand-sub">UNBAJA</span>
+        </a>
+        <nav class="nav-links">
+            <a href="javascript:void(0)" onclick="openPanduanModal()">Panduan</a>
+            <a href="javascript:void(0)" onclick="showRegister()">Daftar Akun</a>
+        </nav>
+    </header>
+
+    <!-- MAIN -->
+    <main class="main-wrap">
+        <h1 class="hero-title">Portal Pengaduan Fasilitas Kampus</h1>
+
+        <!-- Ilustrasi Gedung UNBAJA -->
+        <div class="hero-illustration">
+            <img src="img/gedung-unbaja.png" alt="Gedung Universitas Banten Jaya" onerror="this.style.display='none'">
+        </div>
+
+        <!-- KARTU LOGIN / REGISTER -->
+        <section class="login-card">
+            <!-- Sisi Kiri -->
+            <div class="card-left">
+                <div class="eyebrow">PORTAL SARPRAS</div>
+                <h2 id="card-title">Masuk ke Akun Anda</h2>
+
+                <div class="role-tabs" id="role-tabs">
+                    <button type="button" class="role-btn active" onclick="selectRole('mahasiswa', this)">Mahasiswa</button>
+                    <button type="button" class="role-btn" onclick="selectRole('dosen', this)">Dosen &amp; Staf</button>
+                    <button type="button" class="role-btn" onclick="selectRole('admin', this)">Sarpras</button>
+                </div>
+
+                <div class="switch-link" id="switch-text">
+                    Belum punya akun? <a href="javascript:void(0)" onclick="showRegister()">Daftar sekarang</a>
+                </div>
+            </div>
+
+            <!-- Sisi Kanan -->
+            <div class="card-right">
+                <div id="msg" class="msg"></div>
+
+                <!-- FORM LOGIN -->
+                <form id="login-form">
+                    <div class="form-group">
+                        <label for="login-email">Email</label>
+                        <input type="email" id="login-email" placeholder="Masukkan email kampus" required>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="login-password">Kata Sandi</label>
+                        </div>
+                        <div class="pw-wrap">
+                            <input type="password" id="login-password" placeholder="Masukkan kata sandi" required>
+                            <button type="button" class="toggle-pw" onclick="togglePassword('login-password', this)" title="Lihat / Sembunyikan Password">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-submit">
+                        Masuk <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </form>
+
+                <!-- FORM REGISTER -->
+                <form id="register-form" class="hidden">
+                    <div class="form-group">
+                        <label>Nama Lengkap</label>
+                        <input type="text" id="reg-nama" placeholder="Nama lengkap Anda" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Peran</label>
+                        <select id="reg-role" onchange="updateIdPlaceholder()">
+                            <option value="mahasiswa">Mahasiswa</option>
+                            <option value="dosen">Dosen</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label id="reg-id-label">NIM</label>
+                        <input type="text" id="reg-nim" placeholder="Masukkan NIM" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="reg-email" placeholder="email@kampus.ac.id" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Kata Sandi</label>
+                        <div class="pw-wrap">
+                            <input type="password" id="reg-password" placeholder="Buat kata sandi" required>
+                            <button type="button" class="toggle-pw" onclick="togglePassword('reg-password', this)" title="Lihat / Sembunyikan Password">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-submit">
+                        Daftar Akun <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL PANDUAN PENGGUNAAN -->
+    <div class="modal-overlay" id="panduan-modal" onclick="if(event.target === this) closePanduanModal()">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fa-regular fa-circle-question" style="color:#e06d2c; margin-right:6px;"></i> Panduan Penggunaan</h3>
+                <button type="button" class="modal-close" onclick="closePanduanModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <ol>
+                    <li><strong>Daftar / Masuk Akun:</strong> Pilih tab <em>Mahasiswa</em>, <em>Dosen &amp; Staf</em>, atau <em>Sarpras</em> sesuai akun Anda sebelum login.</li>
+                    <li><strong>Buat Pengaduan:</strong> Isi judul, kategori fasilitas, lokasi gedung/ruang, deskripsi masalah, dan unggah foto bukti (opsional, maks. 5 foto).</li>
+                    <li><strong>Edit / Hapus Laporan:</strong> Selama status masih <em>Menunggu</em>, laporan dan foto bukti masih bisa diubah atau dihapus.</li>
+                    <li><strong>Pantau Status &amp; Notifikasi:</strong> Cek ikon lonceng di dashboard untuk melihat pembaruan status (<em>Diproses</em>, <em>Selesai</em>, atau <em>Ditolak</em>) beserta tanggapan tim Sarpras.</li>
+                </ol>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-modal-ok" onclick="closePanduanModal()">Mengerti</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        Biro Sarana &amp; Prasarana &bull; Universitas Banten Jaya
+    </footer>
+
+    <script>
+        const loginForm = document.getElementById('login-form');
+        const registerForm = document.getElementById('register-form');
+        const cardTitle = document.getElementById('card-title');
+        const switchText = document.getElementById('switch-text');
+        const roleTabs = document.getElementById('role-tabs');
+        const msgEl = document.getElementById('msg');
+
+        let selectedRole = 'mahasiswa';
+
+        function clearMsg() {
+            msgEl.className = 'msg';
+            msgEl.innerText = '';
+        }
+
+        function openPanduanModal() {
+            document.getElementById('panduan-modal').classList.add('show');
+        }
+
+        function closePanduanModal() {
+            document.getElementById('panduan-modal').classList.remove('show');
+        }
+
+        function selectRole(role, btn) {
+            selectedRole = role;
+            document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const emailInput = document.getElementById('login-email');
+            if (role === 'dosen') {
+                emailInput.placeholder = 'Contoh: dosen@kampus.ac.id';
+            } else if (role === 'admin') {
+                emailInput.placeholder = 'Contoh: admin@kampus.ac.id';
+            } else {
+                emailInput.placeholder = 'Contoh: baladewa@kampus.ac.id';
+            }
+            clearMsg();
+        }
+
+        // Fitur Lihat / Sembunyikan Password
+        function togglePassword(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        function updateIdPlaceholder() {
+            const role = document.getElementById('reg-role').value;
+            document.getElementById('reg-id-label').innerText = role === 'dosen' ? 'NIDN' : 'NIM';
+            document.getElementById('reg-nim').placeholder = role === 'dosen' ? 'Masukkan NIDN' : 'Masukkan NIM';
+        }
+
+        function showLogin() {
+            loginForm.classList.remove('hidden');
+            registerForm.classList.add('hidden');
+            roleTabs.classList.remove('hidden');
+            cardTitle.innerText = 'Masuk ke Akun Anda';
+            switchText.innerHTML = 'Belum punya akun? <a href="javascript:void(0)" onclick="showRegister()">Daftar sekarang</a>';
+            clearMsg();
+        }
+
+        function showRegister() {
+            loginForm.classList.add('hidden');
+            registerForm.classList.remove('hidden');
+            roleTabs.classList.add('hidden');
+            cardTitle.innerText = 'Daftar Akun Baru';
+            switchText.innerHTML = 'Sudah punya akun? <a href="javascript:void(0)" onclick="showLogin()">Masuk di sini</a>';
+            updateIdPlaceholder();
+            clearMsg();
+        }
+
+        // Proses Login
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            clearMsg();
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: document.getElementById('login-email').value,
+                        password: document.getElementById('login-password').value,
+                        role: selectedRole
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    msgEl.className = 'msg error';
+                    msgEl.innerText = data.message || 'Login gagal!';
+                    return;
+                }
+                localStorage.setItem('user', JSON.stringify(data.user));
+                window.location.href = data.user.role === 'admin' ? '/admin.html' : '/mahasiswa.html';
+            } catch (err) {
+                msgEl.className = 'msg error';
+                msgEl.innerText = 'Tidak dapat terhubung ke server.';
+            }
+        });
+
+        // Proses Register
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            clearMsg();
+            try {
+                const res = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nama: document.getElementById('reg-nama').value,
+                        role: document.getElementById('reg-role').value,
+                        nim: document.getElementById('reg-nim').value,
+                        email: document.getElementById('reg-email').value,
+                        password: document.getElementById('reg-password').value
+                    })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    msgEl.className = 'msg success';
+                    msgEl.innerText = data.message;
+                    registerForm.reset();
+                    setTimeout(() => showLogin(), 1200);
+                } else {
+                    msgEl.className = 'msg error';
+                    msgEl.innerText = data.message || 'Registrasi gagal!';
+                }
+            } catch (err) {
+                msgEl.className = 'msg error';
+                msgEl.innerText = 'Tidak dapat terhubung ke server.';
+            }
+        });
+    </script>
+</body>
+</html>

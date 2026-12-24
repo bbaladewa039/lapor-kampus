@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LaporKampus2 - Dashboard Pelapor</title>
+    <link rel="icon" type="image/png" href="img/unbaja.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <header class="navbar">
+        <div class="brand">
+            <img src="img/unbaja.png" alt="Logo UNBAJA">
+            <div class="brand-text">
+                <h1>LaporKampus2</h1>
+                <span>Sarana &amp; Prasarana</span>
+            </div>
+        </div>
+
+        <div class="user-area">
+            <!-- Ikon Notifikasi Balasan Admin -->
+            <div class="notif-wrap">
+                <button class="notif-btn" onclick="toggleNotif()" title="Notifikasi Balasan">
+                    <i class="fa-regular fa-bell"></i>
+                    <span class="notif-badge" id="notif-count" style="display:none;">0</span>
+                </button>
+                <div class="notif-dropdown" id="notif-dropdown">
+                    <div class="notif-head">
+                        <span>Pembaruan &amp; Balasan Admin</span>
+                        <button type="button" onclick="tandaiSemuaDibaca()" style="background:none;border:none;color:#e06d2c;font-size:11px;font-weight:600;cursor:pointer;">Tandai dibaca</button>
+                    </div>
+                    <div class="notif-list" id="notif-list">
+                        <div style="padding:16px; text-align:center; font-size:12.5px; color:#78716c;">Belum ada balasan baru.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="profile-menu-wrap" id="profile-menu-wrap">
+                <button type="button" class="profile-trigger" onclick="toggleProfileMenu()" title="Menu Akun">
+                    <div class="user-meta">
+                        <div class="name" id="nav-name">Pelapor</div>
+                        <div class="nim" id="nav-nim">NIM: -</div>
+                    </div>
+                    <div class="avatar" id="nav-avatar">P</div>
+                    <i class="fa-solid fa-chevron-down profile-chevron"></i>
+                </button>
+                <div class="profile-dropdown" id="profile-dropdown">
+                    <button type="button" class="profile-dropdown-item" onclick="toggleProfileMenu(); openProfilModal();">
+                        <i class="fa-regular fa-user"></i> Profil &amp; Password
+                    </button>
+                    <div class="profile-dropdown-divider"></div>
+                    <button type="button" class="profile-dropdown-item logout" onclick="logout()">
+                        <i class="fa-solid fa-right-from-bracket"></i> Keluar
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="container">
+        <section class="hero-row">
+            <div class="greeting">
+                <h2 id="hello-text">Halo, Pelapor</h2>
+                <p>Laporkan kendala fasilitas kampus agar tim Sarpras dapat segera menindaklanjuti.</p>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon wait"><i class="fa-regular fa-clock"></i></div>
+                    <div class="stat-info">
+                        <div class="label">MENUNGGU</div>
+                        <div class="value" id="count-menunggu">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon proc"><i class="fa-solid fa-wrench"></i></div>
+                    <div class="stat-info">
+                        <div class="label">DIPROSES</div>
+                        <div class="value" id="count-diproses">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon done"><i class="fa-regular fa-circle-check"></i></div>
+                    <div class="stat-info">
+                        <div class="label">SELESAI</div>
+                        <div class="value" id="count-selesai">0</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TABS -->
+        <div class="tabs">
+            <button class="tab-btn active" id="tab-riwayat" onclick="switchTab('riwayat')">
+                <i class="fa-solid fa-list-check"></i> Riwayat Laporan Saya
+            </button>
+            <button class="tab-btn" id="tab-buat" onclick="switchTab('buat')">
+                <i class="fa-solid fa-circle-plus"></i> Buat Pengaduan Baru
+            </button>
+        </div>
+
+        <!-- VIEW 1: RIWAYAT -->
+        <section id="view-riwayat" class="card">
+            <div class="card-toolbar">
+                <div class="search-box narrow">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="search-input" placeholder="Cari judul laporan atau lokasi..." oninput="renderTable()">
+                </div>
+                <button class="btn-primary" onclick="switchTab('buat')">
+                    <i class="fa-solid fa-plus"></i> Buat Pengaduan
+                </button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Laporan &amp; Lokasi</th>
+                            <th>Kategori</th>
+                            <th>Tanggal</th>
+                            <th>Status</th>
+                            <th style="text-align:right;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabel-body">
+                        <tr><td colspan="5" style="text-align:center; color:#64748b;">Memuat data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- VIEW 2: FORM PENGADUAN BARU -->
+        <section id="view-buat" class="card form-card hidden">
+            <h3>Formulir Pengaduan Fasilitas</h3>
+            <p class="sub">Isi detail kerusakan atau kendala dengan jelas untuk mempercepat proses perbaikan.</p>
+
+            <form id="lapor-form">
+                <div class="form-group">
+                    <label>Judul Laporan <span class="req">*</span></label>
+                    <input type="text" id="judul_pengaduan" class="form-control" placeholder="Contoh: AC Ruang B302 Tidak Dingin &amp; Berisik" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Kategori Fasilitas <span class="req">*</span></label>
+                        <select id="id_kategori" class="form-control" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Lokasi / Gedung &amp; Ruang <span class="req">*</span></label>
+                        <input type="text" id="lokasi" class="form-control" placeholder="Contoh: Gedung Teknik Lt. 3, Ruang 302" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Deskripsi Masalah <span class="req">*</span></label>
+                    <textarea id="deskripsi" class="form-control" rows="4" placeholder="Jelaskan kronologi atau kondisi kerusakan secara singkat..." required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Foto Bukti (Opsional, Maks. 5 Foto)</label>
+                    <div class="upload-zone" onclick="document.getElementById('foto-input').click()">
+                        <input type="file" id="foto-input" accept="image/png, image/jpeg, image/webp" multiple hidden onchange="previewFoto(event)">
+                        <div id="upload-placeholder">
+                            <div class="upload-icon"><i class="fa-regular fa-image"></i></div>
+                            <p>Klik untuk unggah foto</p>
+                            <small>PNG, JPG atau WEBP (Maks. 5 foto)</small>
+                        </div>
+                        <div class="preview-grid hidden" id="preview-wrap"></div>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-outline" style="padding:10px 18px;" onclick="switchTab('riwayat')">Batal</button>
+                    <button type="submit" class="btn-primary" style="padding:10px 20px;">
+                        <i class="fa-regular fa-paper-plane"></i> Kirim Pengaduan
+                    </button>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <!-- MODAL DETAIL -->
+    <div class="modal-overlay" id="detail-modal" onclick="if(event.target === this) closeModal()">
+        <div class="modal">
+            <div class="modal-header">
+                <div>
+                    <div class="modal-code" id="m-code">#LP-2026-000</div>
+                    <h3>Detail Pengaduan</h3>
+                </div>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-title-row">
+                    <h4 id="m-title">Judul Pengaduan</h4>
+                    <span id="m-badge" class="badge badge-menunggu">Menunggu</span>
+                </div>
+
+                <div class="info-box">
+                    <div class="info-item">
+                        <div class="lbl">Kategori</div>
+                        <div class="val" id="m-kategori">-</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="lbl">Tanggal Lapor</div>
+                        <div class="val" id="m-tanggal">-</div>
+                    </div>
+                    <div class="info-item" style="grid-column: 1 / -1;">
+                        <div class="lbl">Lokasi</div>
+                        <div class="val" id="m-lokasi">-</div>
+                    </div>
+                </div>
+
+                <div class="section-lbl">Deskripsi Masalah</div>
+                <p class="desc-text" id="m-deskripsi">-</p>
+
+                <div class="section-lbl">Foto Bukti</div>
+                <div class="photo-box" id="m-foto-box">Tidak ada foto bukti</div>
+
+                <div class="response-box">
+                    <div class="res-title"><i class="fa-regular fa-comment-dots"></i> Tanggapan Admin Sarpras</div>
+                    <p id="m-tanggapan">Belum ada tanggapan dari admin.</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" style="padding:8px 18px;" onclick="closeModal()">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT PROFIL & GANTI PASSWORD -->
+    <div class="modal-overlay" id="profil-modal" onclick="if(event.target === this) closeProfilModal()">
+        <div class="modal" style="max-width:460px;">
+            <div class="modal-header">
+                <h3>Edit Profil &amp; Password</h3>
+                <button class="modal-close" onclick="closeProfilModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="profil-form" style="margin-bottom:20px; padding-bottom:20px; border-bottom:1px solid #eee8de;">
+                    <div class="form-group">
+                        <label>Nama Lengkap</label>
+                        <input type="text" id="prof-nama" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label id="prof-id-lbl">NIM / NIDN</label>
+                        <input type="text" id="prof-nim" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn-primary">Simpan Profil</button>
+                </form>
+
+                <form id="password-form">
+                    <div class="section-lbl" style="margin-bottom:10px;">Ganti Kata Sandi</div>
+                    <div class="form-group">
+                        <label>Password Lama</label>
+                        <input type="password" id="pw-lama" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password Baru</label>
+                        <input type="password" id="pw-baru" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn-outline">Ubah Password</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT LAPORAN (KHUSUS STATUS MENUNGGU) -->
+    <div class="modal-overlay" id="edit-modal" onclick="if(event.target === this) closeEditModal()">
+        <div class="modal" style="max-width:520px;">
+            <div class="modal-header">
+                <h3>Edit Laporan Pengaduan</h3>
+                <button class="modal-close" onclick="closeEditModal()">&times;</button>
+            </div>
+            <form id="edit-form">
+                <div class="modal-body">
+                    <input type="hidden" id="edit-id">
+                    <div class="form-group">
+                        <label>Judul Laporan</label>
+                        <input type="text" id="edit-judul" class="form-control" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Kategori</label>
+                            <select id="edit-kategori" class="form-control" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Lokasi</label>
+                            <input type="text" id="edit-lokasi" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Deskripsi Masalah</label>
+                        <textarea id="edit-deskripsi" class="form-control" rows="3" required></textarea>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>Ganti / Tambah Foto Bukti (Opsional, Maks. 5 Foto)</label>
+                        <div class="upload-zone" onclick="document.getElementById('edit-foto').click()">
+                            <input type="file" id="edit-foto" accept="image/png, image/jpeg, image/webp" multiple hidden onchange="previewEditFoto(event)">
+                            <div id="edit-upload-placeholder">
+                                <div class="upload-icon"><i class="fa-regular fa-image"></i></div>
+                                <p>Klik untuk unggah foto</p>
+                                <small>PNG, JPG atau WEBP (Maks. 5 foto)</small>
+                            </div>
+                            <div class="preview-grid hidden" id="edit-preview-wrap"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-outline" onclick="closeEditModal()">Batal</button>
+                    <button type="submit" class="btn-primary">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI KUSTOM (PENGGANTI confirm()) -->
+    <div class="modal-overlay" id="confirm-modal" onclick="if(event.target === this) closeConfirm(false)">
+        <div class="modal" style="max-width:400px;">
+            <div class="modal-header">
+                <h3 id="confirm-title">Konfirmasi</h3>
+                <button class="modal-close" onclick="closeConfirm(false)">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirm-msg" style="margin:0; font-size:14px; color:#44403c; line-height:1.5;">Apakah Anda yakin?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-outline" onclick="closeConfirm(false)">Batal</button>
+                <button type="button" class="btn-primary" id="confirm-ok-btn" style="background:#dc2626; border-color:#dc2626;">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        &copy; 2026 LaporKampus2 &mdash; Sistem Pengaduan Fasilitas Kampus.
+    </footer>
+
+    <script>
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user || (user.role !== 'mahasiswa' && user.role !== 'dosen')) {
+            window.location.href = '/index.html';
+        }
+
+        const idLabel = user.role === 'dosen' ? 'NIDN' : 'NIM';
+        document.getElementById('nav-name').innerText = user.nama;
+        document.getElementById('nav-nim').innerText = `${idLabel}: ${user.nim || '-'}`;
+        document.getElementById('hello-text').innerText = `Halo, ${user.nama}`;
+        const initials = user.nama.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+        document.getElementById('nav-avatar').innerText = initials;
+
+        let allReports = [];
+        let buatFiles = [];
+        let editOldFotos = [];
+        let editNewFiles = [];
+
+        function parseFotos(val) {
+            if (!val) return [];
+            try {
+                const parsed = JSON.parse(val);
+                return Array.isArray(parsed) ? parsed : [val];
+            } catch {
+                return [val];
+            }
+        }
+
+        /* ===== POPUP NOTIFIKASI TOAST (PENGGANTI ALERT) ===== */
+        function showToast(message, isError = false) {
+            let toast = document.getElementById('app-toast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'app-toast';
+                document.body.appendChild(toast);
+            }
+            toast.className = `toast ${isError ? 'error' : ''}`;
+            toast.innerHTML = `<i class="fa-solid ${isError ? 'fa-circle-xmark' : 'fa-circle-check'}"></i><span>${message}</span>`;
+
+            requestAnimationFrame(() => toast.classList.add('show'));
+
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        /* ===== NOTIFIKASI BALASAN ADMIN (MAHASISWA / DOSEN) ===== */
+        const notifKey = `seen_notif_${user.id_user}`;
+
+        function getSeenNotif() {
+            try { return JSON.parse(localStorage.getItem(notifKey)) || {}; }
+            catch { return {}; }
+        }
+
+        function getNotifSignature(p) {
+            return `${p.status}|${p.tanggapan_admin || ''}`;
+        }
+
+        function toggleNotif() {
+            document.getElementById('notif-dropdown').classList.toggle('show');
+        }
+
+        document.addEventListener('click', (e) => {
+            const wrap = document.querySelector('.notif-wrap');
+            if (wrap && !wrap.contains(e.target)) {
+                document.getElementById('notif-dropdown').classList.remove('show');
+            }
+        });
+
+        function updateNotifPelapor() {
+            const seen = getSeenNotif();
+            const updates = allReports.filter(p => {
+                const adaUpdate = p.status !== 'Menunggu' || (p.tanggapan_admin && p.tanggapan_admin.trim() !== '');
+                if (!adaUpdate) return false;
+                return seen[p.id_pengaduan] !== getNotifSignature(p);
+            });
+
+            const badge = document.getElementById('notif-count');
+            const list = document.getElementById('notif-list');
+
+            if (updates.length > 0) {
+                badge.style.display = 'flex';
+                badge.innerText = updates.length;
+                list.innerHTML = updates.map(p => `
+                    <div class="notif-item" onclick="bukaDariNotif(${p.id_pengaduan})">
+                        <div class="n-title">${p.judul_pengaduan}</div>
+                        <div class="n-meta">Status: <b>${p.status}</b>${p.tanggapan_admin ? ' &bull; Ada tanggapan baru' : ''}</div>
+                    </div>
+                `).join('');
+            } else {
+                badge.style.display = 'none';
+                list.innerHTML = '<div style="padding:16px; text-align:center; font-size:12.5px; color:#78716c;">Belum ada balasan baru.</div>';
+            }
+        }
+
+        function bukaDariNotif(id) {
+            const p = allReports.find(item => item.id_pengaduan === id);
+            if (p) {
+                const seen = getSeenNotif();
+                seen[id] = getNotifSignature(p);
+                localStorage.setItem(notifKey, JSON.stringify(seen));
+            }
+            document.getElementById('notif-dropdown').classList.remove('show');
+            updateNotifPelapor();
+            renderTable();
+            openDetail(id);
+        }
+
+        function tandaiSemuaDibaca() {
+            const seen = getSeenNotif();
+            allReports.forEach(p => { seen[p.id_pengaduan] = getNotifSignature(p); });
+            localStorage.setItem(notifKey, JSON.stringify(seen));
+            updateNotifPelapor();
+            renderTable();
+            showToast('Semua notifikasi ditandai sudah dibaca.');
+        }
+
+        function formatTanggal(dateStr) {
+            const d = new Date(dateStr);
+            if (isNaN(d)) return '-';
+            return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function badgeClass(status) {
+            const s = (status || '').toLowerCase();
+            if (s === 'diproses') return 'badge-diproses';
+            if (s === 'selesai') return 'badge-selesai';
+            if (s === 'ditolak') return 'badge-ditolak';
+            return 'badge-menunggu';
+        }
+
+        function switchTab(tab) {
+            const isRiwayat = tab === 'riwayat';
+            document.getElementById('view-riwayat').classList.toggle('hidden', !isRiwayat);
+            document.getElementById('view-buat').classList.toggle('hidden', isRiwayat);
+            document.getElementById('tab-riwayat').classList.toggle('active', isRiwayat);
+            document.getElementById('tab-buat').classList.toggle('active', !isRiwayat);
+        }
+
+        /* ===== PREVIEW MULTI FOTO (FORM BUAT) ===== */
+        function previewFoto(event) {
+            const files = Array.from(event.target.files);
+            buatFiles = [...buatFiles, ...files].slice(0, 5);
+            event.target.value = '';
+            renderBuatPreview();
+        }
+
+        function renderBuatPreview() {
+            const wrap = document.getElementById('preview-wrap');
+            const ph = document.getElementById('upload-placeholder');
+            if (!buatFiles.length) {
+                wrap.innerHTML = '';
+                wrap.classList.add('hidden');
+                ph.classList.remove('hidden');
+                return;
+            }
+            ph.classList.add('hidden');
+            wrap.classList.remove('hidden');
+            wrap.innerHTML = buatFiles.map((file, idx) => `
+                <div class="preview-item">
+                    <img src="${URL.createObjectURL(file)}" alt="Foto ${idx + 1}">
+                    <button type="button" class="btn-remove-foto" onclick="hapusBuatFoto(event, ${idx})" title="Hapus">&times;</button>
+                </div>
+            `).join('');
+        }
+
+        function hapusBuatFoto(event, idx) {
+            event.stopPropagation();
+            buatFiles.splice(idx, 1);
+            renderBuatPreview();
+        }
+
+        /* ===== PREVIEW MULTI FOTO (MODAL EDIT) ===== */
+        function previewEditFoto(event) {
+            const files = Array.from(event.target.files);
+            const sisa = 5 - editOldFotos.length - editNewFiles.length;
+            if (sisa > 0) editNewFiles = [...editNewFiles, ...files.slice(0, sisa)];
+            event.target.value = '';
+            renderEditPreview();
+        }
+
+        function renderEditPreview() {
+            const wrap = document.getElementById('edit-preview-wrap');
+            const ph = document.getElementById('edit-upload-placeholder');
+            const total = editOldFotos.length + editNewFiles.length;
+            if (!total) {
+                wrap.innerHTML = '';
+                wrap.classList.add('hidden');
+                ph.classList.remove('hidden');
+                return;
+            }
+            ph.classList.add('hidden');
+            wrap.classList.remove('hidden');
+            wrap.innerHTML =
+                editOldFotos.map((url, idx) => `
+                    <div class="preview-item">
+                        <img src="${url}" alt="Foto lama">
+                        <button type="button" class="btn-remove-foto" onclick="hapusEditOld(event, ${idx})" title="Hapus">&times;</button>
+                    </div>
+                `).join('') +
+                editNewFiles.map((file, idx) => `
+                    <div class="preview-item">
+                        <img src="${URL.createObjectURL(file)}" alt="Foto baru">
+                        <button type="button" class="btn-remove-foto" onclick="hapusEditNew(event, ${idx})" title="Hapus">&times;</button>
+                    </div>
+                `).join('');
+        }
+
+        function hapusEditOld(event, idx) {
+            event.stopPropagation();
+            editOldFotos.splice(idx, 1);
+            renderEditPreview();
+        }
+
+        function hapusEditNew(event, idx) {
+            event.stopPropagation();
+            editNewFiles.splice(idx, 1);
+            renderEditPreview();
+        }
+
+        async function loadKategori() {
+            const res = await fetch('/api/kategori');
+            const data = await res.json();
+            document.getElementById('id_kategori').innerHTML = data.map(k =>
+                `<option value="${k.id_kategori}">${k.nama_kategori}</option>`
+            ).join('');
+        }
+
+        async function loadPengaduan() {
+            const res = await fetch(`/api/pengaduan?id_user=${user.id_user}`);
+            allReports = await res.json();
+
+            document.getElementById('count-menunggu').innerText = allReports.filter(p => p.status === 'Menunggu').length;
+            document.getElementById('count-diproses').innerText = allReports.filter(p => p.status === 'Diproses').length;
+            document.getElementById('count-selesai').innerText = allReports.filter(p => p.status === 'Selesai').length;
+
+            renderTable();
+            updateNotifPelapor();
+        }
+
+        function renderTable() {
+            const keyword = document.getElementById('search-input').value.toLowerCase();
+            const seen = getSeenNotif();
+            const filtered = allReports.filter(p =>
+                p.judul_pengaduan.toLowerCase().includes(keyword) ||
+                p.lokasi.toLowerCase().includes(keyword)
+            );
+
+            const tbody = document.getElementById('tabel-body');
+            if (!filtered.length) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:32px; color:#64748b;">Belum ada laporan pengaduan.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(p => {
+                const adaUpdateBaru = (p.status !== 'Menunggu' || (p.tanggapan_admin && p.tanggapan_admin.trim() !== ''))
+                    && seen[p.id_pengaduan] !== getNotifSignature(p);
+                const badgeUpdate = adaUpdateBaru
+                    ? ' <span style="background:#dc2626;color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;margin-left:4px;">Baru</span>'
+                    : '';
+
+                return `
+                <tr>
+                    <td>
+                        <div class="report-title">${p.judul_pengaduan}${badgeUpdate}</div>
+                        <div class="report-loc"><i class="fa-solid fa-location-dot"></i> ${p.lokasi}</div>
+                    </td>
+                    <td>${p.nama_kategori}</td>
+                    <td>${formatTanggal(p.created_at)}</td>
+                    <td><span class="badge ${badgeClass(p.status)}">${p.status}</span></td>
+                    <td style="text-align:right; white-space:nowrap;">
+                        <button class="btn-outline" onclick="openDetail(${p.id_pengaduan})">Detail</button>
+                        ${p.status === 'Menunggu' ? `
+                            <button class="icon-btn" title="Edit Laporan" onclick="openEditModal(${p.id_pengaduan})">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button class="icon-btn del" title="Hapus Laporan" onclick="hapusLaporan(${p.id_pengaduan})">
+                                <i class="fa-regular fa-trash-can"></i>
+                            </button>
+                        ` : ''}
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function openDetail(id) {
+            const p = allReports.find(item => item.id_pengaduan === id);
+            if (!p) return;
+
+            document.getElementById('m-code').innerText = `#LP-2026-${String(p.id_pengaduan).padStart(3, '0')}`;
+            document.getElementById('m-title').innerText = p.judul_pengaduan;
+            const badge = document.getElementById('m-badge');
+            badge.className = `badge ${badgeClass(p.status)}`;
+            badge.innerText = p.status;
+
+            document.getElementById('m-kategori').innerText = p.nama_kategori;
+            document.getElementById('m-tanggal').innerText = formatTanggal(p.created_at);
+            document.getElementById('m-lokasi').innerText = p.lokasi;
+            document.getElementById('m-deskripsi').innerText = p.deskripsi;
+            document.getElementById('m-tanggapan').innerText = p.tanggapan_admin || 'Belum ada tanggapan dari admin Sarpras.';
+
+            const fotos = parseFotos(p.foto_bukti);
+            const fotoBox = document.getElementById('m-foto-box');
+            if (fotos.length) {
+                fotoBox.className = 'photo-grid';
+                fotoBox.innerHTML = fotos.map(url =>
+                    `<img src="${url}" alt="Foto Bukti" onclick="window.open('${url}', '_blank')" title="Klik untuk memperbesar">`
+                ).join('');
+            } else {
+                fotoBox.className = 'photo-box';
+                fotoBox.innerText = 'Tidak ada foto bukti yang diunggah';
+            }
+
+            const seen = getSeenNotif();
+            seen[p.id_pengaduan] = getNotifSignature(p);
+            localStorage.setItem(notifKey, JSON.stringify(seen));
+            updateNotifPelapor();
+            renderTable();
+
+            document.getElementById('detail-modal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('detail-modal').classList.remove('show');
+        }
+
+        /* ===== KIRIM PENGADUAN BARU ===== */
+        document.getElementById('lapor-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData();
+            formData.append('id_user', user.id_user);
+            formData.append('id_kategori', document.getElementById('id_kategori').value);
+            formData.append('judul_pengaduan', document.getElementById('judul_pengaduan').value);
+            formData.append('lokasi', document.getElementById('lokasi').value);
+            formData.append('deskripsi', document.getElementById('deskripsi').value);
+            buatFiles.forEach(file => formData.append('foto_bukti', file));
+
+            const res = await fetch('/api/pengaduan', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (res.ok) {
+                showToast('Pengaduan berhasil dikirim!');
+                document.getElementById('lapor-form').reset();
+                buatFiles = [];
+                renderBuatPreview();
+                await loadPengaduan();
+                switchTab('riwayat');
+            } else {
+                showToast('Gagal mengirim pengaduan.', true);
+            }
+        });
+
+        /* ===== EDIT PROFIL & GANTI PASSWORD ===== */
+        function openProfilModal() {
+            document.getElementById('prof-nama').value = user.nama;
+            document.getElementById('prof-nim').value = user.nim || '';
+            document.getElementById('prof-id-lbl').innerText = user.role === 'dosen' ? 'NIDN' : 'NIM';
+            document.getElementById('profil-modal').classList.add('show');
+        }
+
+        function closeProfilModal() {
+            document.getElementById('profil-modal').classList.remove('show');
+        }
+
+        document.getElementById('profil-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nama = document.getElementById('prof-nama').value;
+            const nim = document.getElementById('prof-nim').value;
+            const res = await fetch(`/api/users/${user.id_user}/profil`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nama, nim })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                showToast(data.message);
+                user.nama = nama;
+                user.nim = nim;
+                localStorage.setItem('user', JSON.stringify(user));
+                document.getElementById('nav-name').innerText = nama;
+                document.getElementById('nav-nim').innerText = `${idLabel}: ${nim}`;
+                document.getElementById('hello-text').innerText = `Halo, ${nama}`;
+                const newInit = nama.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+                document.getElementById('nav-avatar').innerText = newInit;
+                closeProfilModal();
+            } else {
+                showToast(data.message || 'Gagal memperbarui profil.', true);
+            }
+        });
+
+        document.getElementById('password-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const res = await fetch(`/api/users/${user.id_user}/password`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    password_lama: document.getElementById('pw-lama').value,
+                    password_baru: document.getElementById('pw-baru').value
+                })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                showToast(data.message);
+                document.getElementById('password-form').reset();
+            } else {
+                showToast(data.message || 'Gagal mengganti password.', true);
+            }
+        });
+
+        /* ===== EDIT & HAPUS LAPORAN (STATUS MENUNGGU) ===== */
+        function openEditModal(id) {
+            const p = allReports.find(item => item.id_pengaduan === id);
+            if (!p) return;
+
+            document.getElementById('edit-id').value = p.id_pengaduan;
+            document.getElementById('edit-judul').value = p.judul_pengaduan;
+            document.getElementById('edit-lokasi').value = p.lokasi;
+            document.getElementById('edit-deskripsi').value = p.deskripsi;
+            document.getElementById('edit-kategori').innerHTML = document.getElementById('id_kategori').innerHTML;
+            document.getElementById('edit-kategori').value = p.id_kategori;
+            document.getElementById('edit-foto').value = '';
+
+            editOldFotos = parseFotos(p.foto_bukti);
+            editNewFiles = [];
+            renderEditPreview();
+
+            document.getElementById('edit-modal').classList.add('show');
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.remove('show');
+        }
+
+        document.getElementById('edit-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-id').value;
+            const fd = new FormData();
+            fd.append('judul_pengaduan', document.getElementById('edit-judul').value);
+            fd.append('id_kategori', document.getElementById('edit-kategori').value);
+            fd.append('lokasi', document.getElementById('edit-lokasi').value);
+            fd.append('deskripsi', document.getElementById('edit-deskripsi').value);
+            fd.append('keep_fotos', JSON.stringify(editOldFotos));
+            editNewFiles.forEach(file => fd.append('foto_bukti', file));
+
+            const res = await fetch(`/api/pengaduan/${id}/edit`, { method: 'PUT', body: fd });
+            const data = await res.json();
+            if (res.ok) {
+                showToast(data.message);
+                closeEditModal();
+                loadPengaduan();
+            } else {
+                showToast(data.message || 'Gagal menyimpan perubahan.', true);
+            }
+        });
+
+        let confirmCallback = null;
+        function customConfirm(message, title = 'Konfirmasi Hapus', okLabel = 'Ya, Hapus') {
+            document.getElementById('confirm-title').innerText = title;
+            document.getElementById('confirm-msg').innerText = message;
+            document.getElementById('confirm-ok-btn').innerText = okLabel;
+            document.getElementById('confirm-modal').classList.add('show');
+            return new Promise((resolve) => {
+                confirmCallback = resolve;
+            });
+        }
+        function closeConfirm(result) {
+            document.getElementById('confirm-modal').classList.remove('show');
+            if (confirmCallback) {
+                confirmCallback(result);
+                confirmCallback = null;
+            }
+        }
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => closeConfirm(true));
+
+        async function hapusLaporan(id) {
+            const ok = await customConfirm('Hapus laporan pengaduan ini secara permanen?', 'Hapus Laporan');
+            if (!ok) return;
+            const res = await fetch(`/api/pengaduan/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                showToast('Laporan berhasil dihapus!');
+                loadPengaduan();
+            } else {
+                showToast('Gagal menghapus laporan.', true);
+            }
+        }
+
+
+        function logout() {
+            localStorage.removeItem('user');
+            window.location.href = '/index.html';
+        }
+
+        /* ===== DROPDOWN PROFIL & KELUAR ===== */
+        function toggleProfileMenu() {
+            const wrap = document.getElementById('profile-menu-wrap');
+            const drop = document.getElementById('profile-dropdown');
+            wrap.classList.toggle('open');
+            drop.classList.toggle('show');
+            // Tutup dropdown notifikasi jika sedang terbuka
+            const notifDrop = document.getElementById('notif-dropdown');
+            if (notifDrop) notifDrop.classList.remove('show');
+        }
+
+        document.addEventListener('click', (e) => {
+            const wrap = document.getElementById('profile-menu-wrap');
+            if (wrap && !wrap.contains(e.target)) {
+                wrap.classList.remove('open');
+                document.getElementById('profile-dropdown').classList.remove('show');
+            }
+        });
+
+
+        loadKategori();
+        loadPengaduan();
+    </script>
+</body>
+</html>
