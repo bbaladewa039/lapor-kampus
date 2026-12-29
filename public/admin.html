@@ -583,7 +583,7 @@
                 list.innerHTML = menunggu.map(p => `
                     <div class="notif-item" onclick="toggleNotif(); openProsesModal(${p.id_pengaduan});">
                         <div class="n-title">${p.judul_pengaduan}</div>
-                        <div class="n-meta">${p.nama_pelapor} (${p.role_pelapor === 'dosen' ? 'Dosen - Prioritas' : 'Mahasiswa'}) &bull; ${p.lokasi}</div>
+                        <div class="n-meta">${formatNamaPelapor(p)} (${p.role_pelapor === 'dosen' ? 'Dosen - Prioritas' : 'Mahasiswa'}) &bull; ${p.lokasi}</div>
                     </div>
                 `).join('');
             } else {
@@ -668,7 +668,7 @@
                     return `
                     <tr>
                         <td>
-                            <div class="main-txt">${p.nama_pelapor} ${roleBadge}</div>
+                            <div class="main-txt">${formatNamaPelapor(p)} ${roleBadge}</div>
                             <div class="sub-txt">${formatCode(p.id_pengaduan)} &bull; ${formatTanggal(p.created_at)}</div>
                         </td>
                         <td>
@@ -710,7 +710,7 @@
                 return `
                 <tr>
                     <td>
-                        <div class="main-txt">${p.nama_pelapor} ${roleBadge}</div>
+                        <div class="main-txt">${formatNamaPelapor(p)} ${roleBadge}</div>
                         <div class="sub-txt">${formatCode(p.id_pengaduan)} &bull; ${formatTanggal(p.created_at)}</div>
                     </td>
                     <td>
@@ -917,7 +917,7 @@
             showToast('Rekap CSV berhasil diunduh!');
         }
 
-            function exportCSVRiwayat() {
+        function exportCSVRiwayat() {
             const kw = (document.getElementById('search-riwayat')?.value || '').toLowerCase();
             const data = allReports.filter(p => {
                 if (p.status !== 'Selesai') return false;
@@ -963,17 +963,19 @@
 
             const roleLabel = p.role_pelapor === 'dosen' ? 'Dosen' : 'Mahasiswa';
             const idLabel = p.role_pelapor === 'dosen' ? 'NIDN' : 'NIM';
+            const namaTampil = formatNamaPelapor(p);
+            const nimTampil = p.is_anonim ? 'Dirahasiakan' : (p.nim || '-');
 
             document.getElementById('p-id').value = p.id_pengaduan;
             document.getElementById('p-code').innerText = `#${formatCode(p.id_pengaduan)}`;
             document.getElementById('p-title').innerText = p.judul_pengaduan;
             document.getElementById('p-meta').innerHTML =
-                `${p.nama_kategori} &bull; ${p.lokasi}<br>Pelapor: ${p.nama_pelapor} (${roleLabel} &bull; ${idLabel}: ${p.nim || '-'})`;
+                `${p.nama_kategori} &bull; ${p.lokasi}<br>Pelapor: ${namaTampil} (${roleLabel} &bull; ${idLabel}: ${nimTampil})`;
 
             document.getElementById('p-deskripsi').innerText = p.deskripsi || '-';
             const fotos = parseFotos(p.foto_bukti);
             const fotoBox = document.getElementById('p-foto-box');
-                        if (fotos.length) {
+            if (fotos.length) {
                 fotoBox.className = 'photo-grid';
                 fotoBox.innerHTML = fotos.map(url =>
                     `<img src="${url}" class="foto-bukti-thumb" alt="Foto Bukti" onclick="bukaLightbox('${url}')" title="Klik untuk memperbesar">`
@@ -1202,6 +1204,18 @@
             img.style.transform = `scale(${currentZoom})`;
             img.style.cursor = currentZoom > 1 ? 'zoom-out' : 'zoom-in';
         }
+
+        function maskNama(nama) {
+            if (!nama) return 'Anonim';
+            const trimmed = nama.trim();
+            if (trimmed.length <= 2) return trimmed[0] + '*';
+            return trimmed[0] + '*'.repeat(trimmed.length - 2) + trimmed[trimmed.length - 1];
+        }
+
+        function formatNamaPelapor(p) {
+            return p.is_anonim ? maskNama(p.nama_pelapor) : p.nama_pelapor;
+        }
+
 
         // Tutup dengan tombol ESC di keyboard
         document.addEventListener('keydown', (e) => {

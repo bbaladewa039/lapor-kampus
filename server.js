@@ -137,17 +137,18 @@ app.get('/api/pengaduan', (req, res) => {
     });
 });
 
-// 5. API Tambah Pengaduan (Multi Foto Base64, maks 5)
+// 5. API Tambah Pengaduan (Multi Foto Base64, maks 5 + Opsi Anonim)
 app.post('/api/pengaduan', upload.array('foto_bukti', 5), (req, res) => {
-    const { id_user, id_kategori, judul_pengaduan, lokasi, deskripsi } = req.body;
+    const { id_user, id_kategori, judul_pengaduan, lokasi, deskripsi, is_anonim } = req.body;
+    const anonimVal = is_anonim == '1' || is_anonim === true || is_anonim === 'true' ? 1 : 0;
     const base64Fotos = filesToBase64(req.files);
     const foto_bukti = base64Fotos.length ? JSON.stringify(base64Fotos) : null;
 
     const query = `
-        INSERT INTO pengaduan (id_user, id_kategori, judul_pengaduan, lokasi, deskripsi, foto_bukti)
-        VALUES (?, ?, ?, ?, ?, ?)
+        INSERT INTO pengaduan (id_user, id_kategori, judul_pengaduan, lokasi, deskripsi, is_anonim, foto_bukti)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
     `;
-    db.query(query, [id_user, id_kategori, judul_pengaduan, lokasi, deskripsi, foto_bukti], (err, result) => {
+    db.query(query, [id_user, id_kategori, judul_pengaduan, lokasi, deskripsi, anonimVal, foto_bukti], (err, result) => {
         if (err) return res.status(500).json({ error: err.message });
         res.json({ message: 'Pengaduan berhasil dikirim!', id: result.insertId });
     });
@@ -241,9 +242,11 @@ app.put('/api/users/:id/password', (req, res) => {
     });
 });
 
-// 13. API Edit Pengaduan (Khusus status "Menunggu" oleh Pelapor) + Multi Foto Base64
+// 13. API Edit Pengaduan (Khusus status "Menunggu" oleh Pelapor) + Multi Foto Base64 + Opsi Anonim
 app.put('/api/pengaduan/:id/edit', upload.array('foto_bukti', 5), (req, res) => {
-    const { id_kategori, judul_pengaduan, lokasi, deskripsi, keep_fotos } = req.body;
+    const { id_kategori, judul_pengaduan, lokasi, deskripsi, is_anonim, keep_fotos } = req.body;
+    const anonimVal = is_anonim == '1' || is_anonim === true || is_anonim === 'true' ? 1 : 0;
+
     db.query('SELECT status, foto_bukti FROM pengaduan WHERE id_pengaduan = ?', [req.params.id], (err, results) => {
         if (err) return res.status(500).json({ error: err.message });
         if (!results.length) return res.status(404).json({ message: 'Laporan tidak ditemukan.' });
@@ -263,10 +266,10 @@ app.put('/api/pengaduan/:id/edit', upload.array('foto_bukti', 5), (req, res) => 
 
         const query = `
             UPDATE pengaduan 
-            SET id_kategori = ?, judul_pengaduan = ?, lokasi = ?, deskripsi = ?, foto_bukti = ?
+            SET id_kategori = ?, judul_pengaduan = ?, lokasi = ?, deskripsi = ?, is_anonim = ?, foto_bukti = ?
             WHERE id_pengaduan = ?
         `;
-        db.query(query, [id_kategori, judul_pengaduan, lokasi, deskripsi, foto_bukti, req.params.id], (err2) => {
+        db.query(query, [id_kategori, judul_pengaduan, lokasi, deskripsi, anonimVal, foto_bukti, req.params.id], (err2) => {
             if (err2) return res.status(500).json({ error: err2.message });
             res.json({ message: 'Laporan berhasil diperbarui!' });
         });
