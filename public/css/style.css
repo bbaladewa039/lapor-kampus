@@ -585,7 +585,6 @@ tbody tr:hover { background: #fdfcfa; }
     color: #a8a29e;
 }
 
-
 .form-actions {
     display: flex;
     justify-content: flex-end;
@@ -953,21 +952,6 @@ footer {
     margin-left: 4px;
 }
 
-/* ================= MODE CETAK / PRINT ================= */
-@media print {
-    body {
-        background: #ffffff !important;
-        border-top: none !important;
-    }
-    .navbar, .tabs, .card-toolbar, .btn-primary, .btn-outline, .btn-logout, .notif-wrap, footer, th:last-child, td:last-child {
-        display: none !important;
-    }
-    .card {
-        border: none !important;
-        box-shadow: none !important;
-    }
-}
-
 /* ================= TOAST NOTIFICATION ================= */
 .toast {
     position: fixed;
@@ -1107,7 +1091,6 @@ body:has(.modal-overlay.show) {
     overscroll-behavior: contain;
 }
 
-
 /* ================= GRAFIK RINGKAS ADMIN ================= */
 .charts-grid {
     display: grid;
@@ -1141,7 +1124,6 @@ body:has(.modal-overlay.show) {
         grid-template-columns: 1fr;
     }
 }
-
 
 /* ================= RAPIKAN TOOLBAR ADMIN (2 BARIS) ================= */
 .card-toolbar.toolbar-stacked {
@@ -1185,9 +1167,9 @@ body:has(.modal-overlay.show) {
     body {
         background: #ffffff !important;
         color: #000000 !important;
+        border-top: none !important;
     }
 
-    /* Sembunyikan elemen navigasi, tab, toolbar filter, tombol aksi & footer */
     .navbar,
     .tabs,
     .card-toolbar,
@@ -1202,7 +1184,6 @@ body:has(.modal-overlay.show) {
         display: none !important;
     }
 
-    /* Sembunyikan kolom AKSI di paling kanan tabel */
     table th:last-child,
     table td:last-child {
         display: none !important;
@@ -1341,7 +1322,7 @@ body:has(.modal-overlay.show) {
     margin: 4px 0;
 }
 
-/* Lightbox / Modal Preview & Zoom Foto (Versi Bersih) */
+/* ================= LIGHTBOX PREVIEW & ZOOM FOTO (VERSI BERSIH) ================= */
 .lightbox-overlay {
     display: none;
     position: fixed;
@@ -1456,13 +1437,319 @@ body:has(.modal-overlay.show) {
     opacity: 0.9;
 }
 
-/* Efek hover pada thumbnail foto bukti */
-.foto-bukti-thumb {
-    cursor: zoom-in;
-    transition: transform 0.15s ease, opacity 0.15s ease;
+/* ================= 4 KARTU STATISTIK PELAPOR & STEPPER STATUS ================= */
+.hero-greeting {
+    margin-bottom: 18px;
 }
 
-.foto-bukti-thumb:hover {
-    transform: scale(1.04);
-    opacity: 0.9;
+.hero-greeting h2 {
+    margin: 0 0 4px;
+    font-family: 'Merriweather', serif;
+    font-size: 24px;
+    color: #1c1917;
+}
+
+.hero-greeting p {
+    margin: 0;
+    font-size: 13.5px;
+    color: #78716c;
+}
+
+.stats-grid.user-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.stats-grid.user-stats .stat-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 18px 20px;
+    background: #ffffff;
+    border: 1px solid #e7e1d7;
+    border-radius: 14px;
+}
+
+.stats-grid.user-stats .stat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.stats-grid.user-stats .stat-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+}
+
+.stats-grid.user-stats .stat-label.total { color: #57534e; }
+.stats-grid.user-stats .stat-label.wait  { color: #d97706; }
+.stats-grid.user-stats .stat-label.proc  { color: #2563eb; }
+.stats-grid.user-stats .stat-label.done  { color: #059669; }
+
+.stats-grid.user-stats .stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: #1c1917;
+    line-height: 1.1;
+}
+
+.stats-grid.user-stats .stat-desc {
+    font-size: 12px;
+    color: #78716c;
+    margin-top: 2px;
+}
+
+/* Status Stepper 1/3, 2/3, 3/3 */
+.status-stepper {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 118px;
+}
+
+.status-stepper-head {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.status-stepper-head .step-count {
+    font-weight: 500;
+    color: #78716c;
+    margin-left: 2px;
+}
+
+.stepper-track {
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.step-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1.5px solid #d6d3d1;
+    background: #ffffff;
+    flex-shrink: 0;
+}
+
+.step-line {
+    flex: 1;
+    height: 2px;
+    background: #e7e5e4;
+}
+
+.status-stepper.wait .status-stepper-head { color: #d97706; }
+.status-stepper.wait .step-dot.active { background: #f59e0b; border-color: #f59e0b; }
+.status-stepper.wait .step-line.active { background: #f59e0b; }
+
+.status-stepper.proc .status-stepper-head { color: #2563eb; }
+.status-stepper.proc .step-dot.active { background: #2563eb; border-color: #2563eb; }
+.status-stepper.proc .step-line.active { background: #2563eb; }
+
+.status-stepper.done .status-stepper-head { color: #0f766e; }
+.status-stepper.done .step-dot.active { background: #0f766e; border-color: #0f766e; }
+.status-stepper.done .step-line.active { background: #0f766e; }
+
+.status-stepper.rej .status-stepper-head { color: #dc2626; }
+.status-stepper.rej .step-dot.active { background: #dc2626; border-color: #dc2626; }
+.status-stepper.rej .step-line.active { background: #dc2626; }
+
+@media (max-width: 900px) {
+    .stats-grid.user-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 520px) {
+    .stats-grid.user-stats {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ================= RESPONSIVE HP (DASHBOARD PELAPOR & ADMIN) ================= */
+/* ================= RESPONSIVE HP (DASHBOARD PELAPOR & ADMIN) ================= */
+@media (max-width: 640px) {
+    .container {
+        padding: 18px 14px 36px;
+    }
+
+    .navbar {
+        padding: 10px 14px;
+    }
+
+    .brand img {
+        height: 30px;
+    }
+
+    .brand-text h1 {
+        font-size: 14.5px;
+    }
+
+    .brand-text span {
+        font-size: 10.5px;
+    }
+
+    .hero-greeting h2,
+    .page-header h2 {
+        font-size: 20px;
+    }
+
+    /* 4 Kartu Statistik jadi 2x2 di HP */
+    .stats-grid.user-stats,
+    .stats-grid.admin-stats {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    .stats-grid.user-stats .stat-card,
+    .stats-grid.admin-stats .stat-card {
+        padding: 14px;
+        gap: 10px;
+    }
+
+    /* Perkecil sedikit label supaya "MENUNGGU VERIFIKASI" tetap 1 baris */
+    .stats-grid.user-stats .stat-label,
+    .stats-grid.admin-stats .stat-label {
+        font-size: 9.5px;
+        letter-spacing: 0.2px;
+        white-space: nowrap;
+    }
+
+    .stats-grid.user-stats .stat-value,
+    .stats-grid.admin-stats .stat-value {
+        font-size: 22px;
+    }
+
+    /* Tab bisa digeser halus jika layar sangat sempit */
+    .tabs {
+        gap: 14px;
+        overflow-x: auto;
+        white-space: nowrap;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .tab-btn {
+        font-size: 13px;
+        flex-shrink: 0;
+    }
+
+    /* Toolbar pencarian & tombol Buat Pengaduan penuh 1 baris */
+    .card-toolbar {
+        padding: 14px;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .search-box,
+    .search-box.narrow {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .card-toolbar .btn-primary {
+        width: 100%;
+        justify-content: center;
+    }
+
+    /* Tabel nyaman di-scroll horizontal & header tetap 1 baris */
+    .table-wrap {
+        -webkit-overflow-scrolling: touch;
+    }
+
+    thead th {
+        white-space: nowrap;
+        padding: 12px 14px;
+        font-size: 11px;
+    }
+
+    tbody td {
+        padding: 12px 14px;
+        font-size: 12.5px;
+    }
+
+    /* Form & Modal pas di layar HP */
+    .form-card {
+        padding: 18px 16px;
+    }
+
+    .modal-overlay {
+        padding: 12px;
+    }
+
+    .modal-header,
+    .modal-body,
+    .modal-footer {
+        padding: 14px 16px;
+    }
+
+    .notif-dropdown {
+        width: calc(100vw - 28px);
+        right: -52px;
+    }
+}
+
+/* ================= UBAH TABEL JADI KARTU DI HP (AKSI LANGSUNG KELIHATAN) ================= */
+@media (max-width: 640px) {
+    .table-wrap {
+        overflow-x: visible;
+    }
+
+    table,
+    thead,
+    tbody,
+    tr,
+    td {
+        display: block;
+        width: 100%;
+    }
+
+    /* Sembunyikan header tabel atas di HP */
+    thead {
+        display: none;
+    }
+
+    /* Setiap laporan jadi 1 kartu rapi */
+    tbody tr {
+        background: #ffffff;
+        border: 1px solid #e7e1d7;
+        border-radius: 12px;
+        padding: 14px;
+        margin: 12px 14px;
+        width: auto;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+    }
+
+    tbody td {
+        padding: 6px 0;
+        border-bottom: none;
+        text-align: left !important;
+        white-space: normal !important;
+    }
+
+    /* Baris paling bawah (Aksi) diberi garis pemisah & tombol sejajar */
+    tbody td:last-child {
+        margin-top: 8px;
+        padding-top: 10px;
+        border-top: 1px solid #eee8de;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+
+    /* Pastikan stepper status tetap penuh & rapi */
+    .status-stepper {
+        width: 100%;
+        min-width: 0;
+        margin-top: 4px;
+    }
 }

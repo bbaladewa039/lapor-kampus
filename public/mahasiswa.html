@@ -64,33 +64,54 @@
 
     <!-- MAIN CONTENT -->
     <main class="container">
-        <section class="hero-row">
-            <div class="greeting">
-                <h2 id="hello-text">Halo, Pelapor</h2>
-                <p>Laporkan kendala fasilitas kampus agar tim Sarpras dapat segera menindaklanjuti.</p>
+        <section class="hero-greeting">
+            <h2 id="hello-text">Halo, Pelapor</h2>
+            <p>Laporkan kendala fasilitas kampus agar tim Sarpras dapat segera menindaklanjuti.</p>
+        </section>
+
+        <!-- 4 STAT CARDS -->
+        <section class="stats-grid user-stats">
+            <div class="stat-card">
+                <div class="stat-top">
+                    <span class="stat-label total">TOTAL LAPORAN</span>
+                    <div class="stat-icon total"><i class="fa-solid fa-inbox"></i></div>
+                </div>
+                <div>
+                    <div class="stat-value" id="count-total">0</div>
+                    <div class="stat-desc">Semua laporan masuk</div>
+                </div>
             </div>
 
-            <div class="stats-grid">
-                <div class="stat-card">
+            <div class="stat-card">
+                <div class="stat-top">
+                    <span class="stat-label wait">MENUNGGU VERIFIKASI</span>
                     <div class="stat-icon wait"><i class="fa-regular fa-clock"></i></div>
-                    <div class="stat-info">
-                        <div class="label">MENUNGGU</div>
-                        <div class="value" id="count-menunggu">0</div>
-                    </div>
                 </div>
-                <div class="stat-card">
+                <div>
+                    <div class="stat-value" id="count-menunggu">0</div>
+                    <div class="stat-desc">Perlu ditinjau segera</div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <span class="stat-label proc">SEDANG DIPROSES</span>
                     <div class="stat-icon proc"><i class="fa-solid fa-wrench"></i></div>
-                    <div class="stat-info">
-                        <div class="label">DIPROSES</div>
-                        <div class="value" id="count-diproses">0</div>
-                    </div>
                 </div>
-                <div class="stat-card">
+                <div>
+                    <div class="stat-value" id="count-diproses">0</div>
+                    <div class="stat-desc">Dalam penanganan teknisi</div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <span class="stat-label done">SELESAI</span>
                     <div class="stat-icon done"><i class="fa-regular fa-circle-check"></i></div>
-                    <div class="stat-info">
-                        <div class="label">SELESAI</div>
-                        <div class="value" id="count-selesai">0</div>
-                    </div>
+                </div>
+                <div>
+                    <div class="stat-value" id="count-selesai">0</div>
+                    <div class="stat-desc">Berhasil ditangani</div>
                 </div>
             </div>
         </section>
@@ -661,12 +682,75 @@
             const res = await fetch(`/api/pengaduan?id_user=${user.id_user}`);
             allReports = await res.json();
 
+            document.getElementById('count-total').innerText = allReports.length;
             document.getElementById('count-menunggu').innerText = allReports.filter(p => p.status === 'Menunggu').length;
             document.getElementById('count-diproses').innerText = allReports.filter(p => p.status === 'Diproses').length;
             document.getElementById('count-selesai').innerText = allReports.filter(p => p.status === 'Selesai').length;
 
             renderTable();
             updateNotifPelapor();
+        }
+
+        function renderStatusStepper(status) {
+            const s = (status || '').toLowerCase();
+            if (s === 'diproses') {
+                return `
+                    <div class="status-stepper proc">
+                        <div class="status-stepper-head">
+                            <i class="fa-solid fa-wrench"></i> Diproses <span class="step-count">2/3</span>
+                        </div>
+                        <div class="stepper-track">
+                            <span class="step-dot active"></span>
+                            <span class="step-line active"></span>
+                            <span class="step-dot active"></span>
+                            <span class="step-line"></span>
+                            <span class="step-dot"></span>
+                        </div>
+                    </div>`;
+            }
+            if (s === 'selesai') {
+                return `
+                    <div class="status-stepper done">
+                        <div class="status-stepper-head">
+                            <i class="fa-regular fa-circle-check"></i> Selesai <span class="step-count">3/3</span>
+                        </div>
+                        <div class="stepper-track">
+                            <span class="step-dot active"></span>
+                            <span class="step-line active"></span>
+                            <span class="step-dot active"></span>
+                            <span class="step-line active"></span>
+                            <span class="step-dot active"></span>
+                        </div>
+                    </div>`;
+            }
+            if (s === 'ditolak') {
+                return `
+                    <div class="status-stepper rej">
+                        <div class="status-stepper-head">
+                            <i class="fa-regular fa-circle-xmark"></i> Ditolak
+                        </div>
+                        <div class="stepper-track">
+                            <span class="step-dot active"></span>
+                            <span class="step-line active"></span>
+                            <span class="step-dot active"></span>
+                            <span class="step-line active"></span>
+                            <span class="step-dot active"></span>
+                        </div>
+                    </div>`;
+            }
+            return `
+                <div class="status-stepper wait">
+                    <div class="status-stepper-head">
+                        <i class="fa-regular fa-clock"></i> Menunggu <span class="step-count">1/3</span>
+                    </div>
+                    <div class="stepper-track">
+                        <span class="step-dot active"></span>
+                        <span class="step-line"></span>
+                        <span class="step-dot"></span>
+                        <span class="step-line"></span>
+                        <span class="step-dot"></span>
+                    </div>
+                </div>`;
         }
 
         function renderTable() {
@@ -698,7 +782,7 @@
                     </td>
                     <td>${p.nama_kategori}</td>
                     <td>${formatTanggal(p.created_at)}</td>
-                    <td><span class="badge ${badgeClass(p.status)}">${p.status}</span></td>
+                    <td>${renderStatusStepper(p.status)}</td>
                     <td style="text-align:right; white-space:nowrap;">
                         <button class="btn-outline" onclick="openDetail(${p.id_pengaduan})">Detail</button>
                         ${p.status === 'Menunggu' ? `
