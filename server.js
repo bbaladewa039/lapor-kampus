@@ -1,7 +1,9 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const db = require('./db');
 const bcrypt = require('bcryptjs');
+const nodemailer = require('nodemailer');
 
 const app = express();
 const PORT = 3000;
@@ -9,6 +11,45 @@ const PORT = 3000;
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+
+// Konfigurasi Nodemailer (Gmail App Password dari .env / Vercel Env)
+const transporter = nodemailer.createTransport({
+    host: 'smtp.gmail.com',
+    port: 587,
+    secure: false, // WAJIB false untuk port 587
+    auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS
+    }
+});
+
+
+
+// Helper: kirim email OTP 6 digit
+async function kirimEmailOTP(emailTujuan, kodeOtp, tipe) {
+    const judul = tipe === 'register'
+        ? 'Kode OTP Pendaftaran - LaporKampus2'
+        : 'Kode OTP Reset Password - LaporKampus2';
+    const pesan = tipe === 'register'
+        ? 'Gunakan kode OTP berikut untuk menyelesaikan pendaftaran akun LaporKampus2 Anda:'
+        : 'Gunakan kode OTP berikut untuk mengatur ulang kata sandi akun LaporKampus2 Anda:';
+
+    await transporter.sendMail({
+        from: `"LaporKampus2" <${process.env.EMAIL_USER}>`,
+        to: emailTujuan,
+        subject: judul,
+        html: `
+            <div style="font-family:sans-serif; max-width:480px; margin:auto; padding:20px; border:1px solid #eee; border-radius:10px;">
+                <h2 style="color:#e06d2c; margin-top:0;">${judul}</h2>
+                <p style="color:#444;">${pesan}</p>
+                <div style="font-size:32px; font-weight:bold; letter-spacing:8px; text-align:center; padding:14px; background:#f9f5f0; border-radius:8px; margin:20px 0;">
+                    ${kodeOtp}
+                </div>
+                <p style="color:#777; font-size:12px;">Kode ini berlaku selama <b>5 menit</b>. Jangan bagikan kode ini kepada siapa pun.</p>
+            </div>
+        `
+    });
+}
 
 // Konfigurasi multer menggunakan memoryStorage (aman untuk Vercel serverless)
 const storage = multer.memoryStorage();
@@ -87,24 +128,111 @@ app.post('/api/login', (req, res) => {
     });
 });
 
-// 2. API Register Mahasiswa / Dosen (Enkripsi bcrypt)
-app.post('/api/register', async (req, res) => {
-    const { nama, email, password, nim, role } = req.body;
+// A. API Kirim OTP (untuk Register maupun Lupa Password)
+app.post('/api/send-otp', (req, res) => {
+    const { email, tipe } = req.body; // tipe: 'register' | 'reset'
+    if (!email || !['register', 'reset'].includes(tipe)) {
+        return res.status(400).json({ message: 'Email dan tipe OTP wajib diisi!' });
+    }
+
+    db.query('SELECT id_user FROM users WHERE email = ?', [email], (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+
+        if (tipe === 'register' && results.length > 0) {
+            return res.status(400).json({ message: 'Email sudah terdaftar!' });
+        }
+        if (tipe === 'reset' && results.length === 0) {
+            return res.status(404).json({ message: 'Email tidak ditemukan!' });
+        }
+
+        const kodeOtp = String(Math.floor(100000 + Math.random() * 900000));
+        const expiredAt = new Date(Date.now() + 5 * 60 * 1000); // Berlaku 5 menit
+
+        db.query('DELETE FROM otp_codes WHERE email = ? AND tipe = ?', [email, tipe], () => {
+            db.query(
+                'INSERT INTO otp_codes (email, kode_otp, tipe, expired_at) VALUES (?, ?, ?, ?)',
+                [email, kodeOtp, tipe, expiredAt],
+                async (err2) => {
+                    if (err2) return res.status(500).json({ error: err2.message });
+                    try {
+                        await kirimEmailOTP(email, kodeOtp, tipe);
+                        res.json({ message: 'Kode OTP berhasil dikirim ke email!' });
+                    } catch (mailErr) {
+                        console.error('Gagal kirim email:', mailErr.message);
+                        res.status(500).json({ message: 'Gagal mengirim email OTP. Cek konfigurasi EMAIL_USER & EMAIL_PASS.' });
+                    }
+                }
+            );
+        });
+    });
+});
+
+// B. API Lupa Password + Verifikasi OTP
+app.post('/api/reset-password-otp', (req, res) => {
+    const { email, kode_otp, password_baru } = req.body;
+    if (!email || !kode_otp || !password_baru) {
+        return res.status(400).json({ message: 'Semua field wajib diisi!' });
+    }
+
+    const qCek = `
+        SELECT id FROM otp_codes
+        WHERE email = ? AND kode_otp = ? AND tipe = 'reset' AND expired_at > NOW()
+        LIMIT 1
+    `;
+    db.query(qCek, [email, kode_otp], async (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        if (!results.length) {
+            return res.status(400).json({ message: 'Kode OTP salah atau sudah kadaluarsa!' });
+        }
+
+        try {
+            const hashedBaru = await bcrypt.hash(password_baru, 10);
+            db.query('UPDATE users SET password = ? WHERE email = ?', [hashedBaru, email], (err2) => {
+                if (err2) return res.status(500).json({ error: err2.message });
+                db.query('DELETE FROM otp_codes WHERE email = ? AND tipe = "reset"', [email]);
+                res.json({ message: 'Password berhasil direset! Silakan login.' });
+            });
+        } catch (hashErr) {
+            res.status(500).json({ error: hashErr.message });
+        }
+    });
+});
+
+// 2. API Register Mahasiswa / Dosen (Wajib Verifikasi OTP Email + Enkripsi bcrypt)
+app.post('/api/register', (req, res) => {
+    const { nama, email, password, nim, role, kode_otp } = req.body;
     const validRole = role === 'dosen' ? 'dosen' : 'mahasiswa';
 
-    try {
-        const hashedPassword = await bcrypt.hash(password, 10);
-        const query = 'INSERT INTO users (nama, email, password, role, nim) VALUES (?, ?, ?, ?, ?)';
-        db.query(query, [nama, email, hashedPassword, validRole, nim], (err) => {
-            if (err) {
-                if (err.code === 'ER_DUP_ENTRY') return res.status(400).json({ message: 'Email sudah terdaftar!' });
-                return res.status(500).json({ error: err.message });
-            }
-            res.json({ message: 'Registrasi berhasil! Silakan login.' });
-        });
-    } catch (err) {
-        res.status(500).json({ error: err.message });
+    if (!kode_otp) {
+        return res.status(400).json({ message: 'Kode OTP wajib diisi!' });
     }
+
+    const qCek = `
+        SELECT id FROM otp_codes
+        WHERE email = ? AND kode_otp = ? AND tipe = 'register' AND expired_at > NOW()
+        LIMIT 1
+    `;
+    db.query(qCek, [email, kode_otp], async (err, results) => {
+        if (err) return res.status(500).json({ error: err.message });
+        if (!results.length) {
+            return res.status(400).json({ message: 'Kode OTP salah atau sudah kadaluarsa!' });
+        }
+
+        try {
+            const hashedPassword = await bcrypt.hash(password, 10);
+            const query = 'INSERT INTO users (nama, email, password, role, nim) VALUES (?, ?, ?, ?, ?)';
+            db.query(query, [nama, email, hashedPassword, validRole, nim], (err2) => {
+                if (err2) {
+                    if (err2.code === 'ER_DUP_ENTRY') return res.status(400).json({ message: 'Email sudah terdaftar!' });
+                    return res.status(500).json({ error: err2.message });
+                }
+                db.query('DELETE FROM otp_codes WHERE email = ? AND tipe = "register"', [email]);
+                res.json({ message: 'Registrasi berhasil! Silakan login.' });
+            });
+        } catch (hashErr) {
+            res.status(500).json({ error: hashErr.message });
+        }
+    });
 });
 
 // 3. API Ambil Kategori Fasilitas

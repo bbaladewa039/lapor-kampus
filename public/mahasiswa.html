@@ -174,13 +174,6 @@
                     </div>
                 </div>
 
-                <div class="form-actions">
-                    <button type="button" class="btn-outline" style="padding:10px 18px;" onclick="switchTab('riwayat')">Batal</button>
-                    <button type="submit" class="btn-primary" style="padding:10px 20px;">
-                        <i class="fa-regular fa-paper-plane"></i> Kirim Pengaduan
-                    </button>
-                </div>
-
                 <div class="form-group" style="display:flex; align-items:center; gap:8px; margin-top:10px;">
                     <input type="checkbox" id="is_anonim" style="width:16px; height:16px; cursor:pointer; accent-color:#e06d2c;">
                     <label for="is_anonim" style="margin:0; cursor:pointer; font-size:13.5px; color:#44403c;">
@@ -188,6 +181,12 @@
                     </label>
                 </div>
 
+                <div class="form-actions">
+                    <button type="button" class="btn-outline" style="padding:10px 18px;" onclick="switchTab('riwayat')">Batal</button>
+                    <button type="submit" class="btn-primary" style="padding:10px 20px;">
+                        <i class="fa-regular fa-paper-plane"></i> Kirim Pengaduan
+                    </button>
+                </div>
             </form>
         </section>
     </main>
@@ -304,7 +303,7 @@
                         <label>Deskripsi Masalah</label>
                         <textarea id="edit-deskripsi" class="form-control" rows="3" required></textarea>
                     </div>
-                    <div class="form-group" style="margin-bottom:0;">
+                    <div class="form-group">
                         <label>Ganti / Tambah Foto Bukti (Opsional, Maks. 5 Foto)</label>
                         <div class="upload-zone" onclick="document.getElementById('edit-foto').click()">
                             <input type="file" id="edit-foto" accept="image/png, image/jpeg, image/webp" multiple hidden onchange="previewEditFoto(event)">
@@ -315,6 +314,12 @@
                             </div>
                             <div class="preview-grid hidden" id="edit-preview-wrap"></div>
                         </div>
+                    </div>
+                    <div class="form-group" style="display:flex; align-items:center; gap:8px; margin-bottom:0;">
+                        <input type="checkbox" id="edit-anonim" style="width:16px; height:16px; cursor:pointer; accent-color:#e06d2c;">
+                        <label for="edit-anonim" style="margin:0; cursor:pointer; font-size:13.5px; color:#44403c;">
+                            Kirim sebagai <b>Anonim</b>
+                        </label>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -342,6 +347,20 @@
         </div>
     </div>
 
+    <!-- LIGHTBOX MODAL PREVIEW & ZOOM FOTO -->
+    <div id="fotoLightbox" class="lightbox-overlay" onclick="tutupLightbox(event)">
+        <button type="button" class="lightbox-close" onclick="tutupLightbox()" title="Tutup (ESC)">&times;</button>
+        <div class="lightbox-img-wrapper">
+            <img id="lightboxImg" class="lightbox-img" src="" alt="Preview Foto Bukti" draggable="false">
+        </div>
+        <div class="lightbox-controls" onclick="event.stopPropagation()">
+            <button type="button" class="lightbox-btn" onclick="ubahZoom(-0.25)">−</button>
+            <span class="lightbox-zoom-label" id="lightboxZoomLabel">100%</span>
+            <button type="button" class="lightbox-btn" onclick="ubahZoom(0.25)">+</button>
+            <button type="button" class="lightbox-btn" onclick="resetZoom()" style="border-left:1px solid rgba(255,255,255,0.15); border-radius:0 999px 999px 0;">Reset</button>
+        </div>
+    </div>
+
     <footer>
         &copy; 2026 LaporKampus2 &mdash; Sistem Pengaduan Fasilitas Kampus.
     </footer>
@@ -356,6 +375,7 @@
         document.getElementById('nav-name').innerText = user.nama;
         document.getElementById('nav-nim').innerText = `${idLabel}: ${user.nim || '-'}`;
         document.getElementById('hello-text').innerText = `Halo, ${user.nama}`;
+        document.getElementById('prof-id-lbl').innerText = idLabel;
         const initials = user.nama.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
         document.getElementById('nav-avatar').innerText = initials;
 
@@ -374,7 +394,48 @@
             }
         }
 
-        /* ===== POPUP NOTIFIKASI TOAST (PENGGANTI ALERT) ===== */
+        /* ===== KOMPRES FOTO OTOMATIS (AGAR AMAN DI VERCEL & TIDB) ===== */
+        function kompresFoto(file, maxWidth = 1000, quality = 0.7) {
+            return new Promise((resolve) => {
+                if (!file.type.startsWith('image/')) {
+                    return resolve(file);
+                }
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > maxWidth) {
+                            height = Math.round((height * maxWidth) / width);
+                            width = maxWidth;
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        canvas.toBlob((blob) => {
+                            if (!blob) return resolve(file);
+                            const compressedFile = new File([blob], file.name.replace(/\.[^/.]+$/, '.jpg'), {
+                                type: 'image/jpeg',
+                                lastModified: Date.now()
+                            });
+                            resolve(compressedFile);
+                        }, 'image/jpeg', quality);
+                    };
+                    img.onerror = () => resolve(file);
+                    img.src = e.target.result;
+                };
+                reader.onerror = () => resolve(file);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        /* ===== POPUP NOTIFIKASI TOAST ===== */
         function showToast(message, isError = false) {
             let toast = document.getElementById('app-toast');
             if (!toast) {
@@ -393,7 +454,28 @@
             }, 3000);
         }
 
-        /* ===== NOTIFIKASI BALASAN ADMIN (MAHASISWA / DOSEN) ===== */
+        /* ===== MODAL KONFIRMASI KUSTOM ===== */
+        let confirmCallback = null;
+        function customConfirm(message, title = 'Konfirmasi Hapus', okLabel = 'Ya, Hapus') {
+            document.getElementById('confirm-title').innerText = title;
+            document.getElementById('confirm-msg').innerText = message;
+            document.getElementById('confirm-ok-btn').innerText = okLabel;
+            document.getElementById('confirm-modal').classList.add('show');
+            return new Promise((resolve) => {
+                confirmCallback = resolve;
+            });
+        }
+
+        function closeConfirm(result) {
+            document.getElementById('confirm-modal').classList.remove('show');
+            if (confirmCallback) {
+                confirmCallback(result);
+                confirmCallback = null;
+            }
+        }
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => closeConfirm(true));
+
+        /* ===== NOTIFIKASI BALASAN ADMIN ===== */
         const notifKey = `seen_notif_${user.id_user}`;
 
         function getSeenNotif() {
@@ -570,9 +652,9 @@
         async function loadKategori() {
             const res = await fetch('/api/kategori');
             const data = await res.json();
-            document.getElementById('id_kategori').innerHTML = data.map(k =>
-                `<option value="${k.id_kategori}">${k.nama_kategori}</option>`
-            ).join('');
+            const opts = data.map(k => `<option value="${k.id_kategori}">${k.nama_kategori}</option>`).join('');
+            document.getElementById('id_kategori').innerHTML = opts;
+            document.getElementById('edit-kategori').innerHTML = opts;
         }
 
         async function loadPengaduan() {
@@ -653,7 +735,7 @@
             if (fotos.length) {
                 fotoBox.className = 'photo-grid';
                 fotoBox.innerHTML = fotos.map(url =>
-                    `<img src="${url}" alt="Foto Bukti" onclick="window.open('${url}', '_blank')" title="Klik untuk memperbesar">`
+                    `<img src="${url}" class="foto-bukti-thumb" alt="Foto Bukti" onclick="bukaLightbox('${url}')" title="Klik untuk memperbesar">`
                 ).join('');
             } else {
                 fotoBox.className = 'photo-box';
@@ -684,11 +766,11 @@
             formData.append('lokasi', document.getElementById('lokasi').value);
             formData.append('deskripsi', document.getElementById('deskripsi').value);
             formData.append('is_anonim', document.getElementById('is_anonim').checked ? 1 : 0);
-            for (const file of buatFiles) {
-            const fileKecil = await kompresFoto(file);
-            formData.append('foto_bukti', fileKecil);
-            }
 
+            for (const file of buatFiles) {
+                const fileKecil = await kompresFoto(file);
+                formData.append('foto_bukti', fileKecil);
+            }
 
             const res = await fetch('/api/pengaduan', {
                 method: 'POST',
@@ -700,18 +782,87 @@
                 document.getElementById('lapor-form').reset();
                 buatFiles = [];
                 renderBuatPreview();
-                await loadPengaduan();
                 switchTab('riwayat');
+                loadPengaduan();
             } else {
                 showToast('Gagal mengirim pengaduan.', true);
             }
         });
 
-        /* ===== EDIT PROFIL & GANTI PASSWORD ===== */
+        /* ===== EDIT LAPORAN ===== */
+        function openEditModal(id) {
+            const p = allReports.find(item => item.id_pengaduan === id);
+            if (!p) return;
+
+            document.getElementById('edit-id').value = p.id_pengaduan;
+            document.getElementById('edit-judul').value = p.judul_pengaduan;
+            document.getElementById('edit-kategori').value = p.id_kategori;
+            document.getElementById('edit-lokasi').value = p.lokasi;
+            document.getElementById('edit-deskripsi').value = p.deskripsi;
+            document.getElementById('edit-anonim').checked = !!p.is_anonim;
+
+            editOldFotos = parseFotos(p.foto_bukti);
+            editNewFiles = [];
+            renderEditPreview();
+
+            document.getElementById('edit-modal').classList.add('show');
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.remove('show');
+        }
+
+        document.getElementById('edit-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-id').value;
+
+            const formData = new FormData();
+            formData.append('id_kategori', document.getElementById('edit-kategori').value);
+            formData.append('judul_pengaduan', document.getElementById('edit-judul').value);
+            formData.append('lokasi', document.getElementById('edit-lokasi').value);
+            formData.append('deskripsi', document.getElementById('edit-deskripsi').value);
+            formData.append('is_anonim', document.getElementById('edit-anonim').checked ? 1 : 0);
+            formData.append('keep_fotos', JSON.stringify(editOldFotos));
+
+            for (const file of editNewFiles) {
+                const fileKecil = await kompresFoto(file);
+                formData.append('foto_bukti', fileKecil);
+            }
+
+            const res = await fetch(`/api/pengaduan/${id}/edit`, {
+                method: 'PUT',
+                body: formData
+            });
+
+            const data = await res.json();
+            if (res.ok) {
+                showToast(data.message || 'Laporan berhasil diperbarui!');
+                closeEditModal();
+                loadPengaduan();
+            } else {
+                showToast(data.message || 'Gagal memperbarui laporan.', true);
+            }
+        });
+
+        /* ===== HAPUS LAPORAN ===== */
+        async function hapusLaporan(id) {
+            const ok = await customConfirm('Hapus laporan pengaduan ini secara permanen?', 'Hapus Laporan');
+            if (!ok) return;
+
+            const res = await fetch(`/api/pengaduan/${id}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (res.ok) {
+                showToast(data.message || 'Laporan berhasil dihapus!');
+                loadPengaduan();
+            } else {
+                showToast(data.message || 'Gagal menghapus laporan.', true);
+            }
+        }
+
+        /* ===== PROFIL & PASSWORD ===== */
         function openProfilModal() {
             document.getElementById('prof-nama').value = user.nama;
             document.getElementById('prof-nim').value = user.nim || '';
-            document.getElementById('prof-id-lbl').innerText = user.role === 'dosen' ? 'NIDN' : 'NIM';
             document.getElementById('profil-modal').classList.add('show');
         }
 
@@ -730,12 +881,12 @@
             });
             const data = await res.json();
             if (res.ok) {
-                showToast(data.message);
+                showToast(data.message || 'Profil berhasil diperbarui!');
                 user.nama = nama;
                 user.nim = nim;
                 localStorage.setItem('user', JSON.stringify(user));
                 document.getElementById('nav-name').innerText = nama;
-                document.getElementById('nav-nim').innerText = `${idLabel}: ${nim}`;
+                document.getElementById('nav-nim').innerText = `${idLabel}: ${nim || '-'}`;
                 document.getElementById('hello-text').innerText = `Halo, ${nama}`;
                 const newInit = nama.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
                 document.getElementById('nav-avatar').innerText = newInit;
@@ -757,103 +908,19 @@
             });
             const data = await res.json();
             if (res.ok) {
-                showToast(data.message);
+                showToast(data.message || 'Password berhasil diganti!');
                 document.getElementById('password-form').reset();
             } else {
                 showToast(data.message || 'Gagal mengganti password.', true);
             }
         });
 
-        /* ===== EDIT & HAPUS LAPORAN (STATUS MENUNGGU) ===== */
-        function openEditModal(id) {
-            const p = allReports.find(item => item.id_pengaduan === id);
-            if (!p) return;
-
-            document.getElementById('edit-id').value = p.id_pengaduan;
-            document.getElementById('edit-judul').value = p.judul_pengaduan;
-            document.getElementById('edit-lokasi').value = p.lokasi;
-            document.getElementById('edit-deskripsi').value = p.deskripsi;
-            document.getElementById('edit-kategori').innerHTML = document.getElementById('id_kategori').innerHTML;
-            document.getElementById('edit-kategori').value = p.id_kategori;
-            document.getElementById('edit-foto').value = '';
-
-            editOldFotos = parseFotos(p.foto_bukti);
-            editNewFiles = [];
-            renderEditPreview();
-
-            document.getElementById('edit-modal').classList.add('show');
-        }
-
-        function closeEditModal() {
-            document.getElementById('edit-modal').classList.remove('show');
-        }
-
-        document.getElementById('edit-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const id = document.getElementById('edit-id').value;
-            const fd = new FormData();
-            fd.append('judul_pengaduan', document.getElementById('edit-judul').value);
-            fd.append('id_kategori', document.getElementById('edit-kategori').value);
-            fd.append('lokasi', document.getElementById('edit-lokasi').value);
-            fd.append('deskripsi', document.getElementById('edit-deskripsi').value);
-            fd.append('keep_fotos', JSON.stringify(editOldFotos));
-            editNewFiles.forEach(file => fd.append('foto_bukti', file));
-
-            const res = await fetch(`/api/pengaduan/${id}/edit`, { method: 'PUT', body: fd });
-            const data = await res.json();
-            if (res.ok) {
-                showToast(data.message);
-                closeEditModal();
-                loadPengaduan();
-            } else {
-                showToast(data.message || 'Gagal menyimpan perubahan.', true);
-            }
-        });
-
-        let confirmCallback = null;
-        function customConfirm(message, title = 'Konfirmasi Hapus', okLabel = 'Ya, Hapus') {
-            document.getElementById('confirm-title').innerText = title;
-            document.getElementById('confirm-msg').innerText = message;
-            document.getElementById('confirm-ok-btn').innerText = okLabel;
-            document.getElementById('confirm-modal').classList.add('show');
-            return new Promise((resolve) => {
-                confirmCallback = resolve;
-            });
-        }
-        function closeConfirm(result) {
-            document.getElementById('confirm-modal').classList.remove('show');
-            if (confirmCallback) {
-                confirmCallback(result);
-                confirmCallback = null;
-            }
-        }
-        document.getElementById('confirm-ok-btn').addEventListener('click', () => closeConfirm(true));
-
-        async function hapusLaporan(id) {
-            const ok = await customConfirm('Hapus laporan pengaduan ini secara permanen?', 'Hapus Laporan');
-            if (!ok) return;
-            const res = await fetch(`/api/pengaduan/${id}`, { method: 'DELETE' });
-            if (res.ok) {
-                showToast('Laporan berhasil dihapus!');
-                loadPengaduan();
-            } else {
-                showToast('Gagal menghapus laporan.', true);
-            }
-        }
-
-
-        function logout() {
-            localStorage.removeItem('user');
-            window.location.href = '/index.html';
-        }
-
-        /* ===== DROPDOWN PROFIL & KELUAR ===== */
+        /* ===== DROPDOWN PROFIL & LOGOUT ===== */
         function toggleProfileMenu() {
             const wrap = document.getElementById('profile-menu-wrap');
             const drop = document.getElementById('profile-dropdown');
             wrap.classList.toggle('open');
             drop.classList.toggle('show');
-            // Tutup dropdown notifikasi jika sedang terbuka
             const notifDrop = document.getElementById('notif-dropdown');
             if (notifDrop) notifDrop.classList.remove('show');
         }
@@ -866,116 +933,101 @@
             }
         });
 
+        function logout() {
+            localStorage.removeItem('user');
+            window.location.href = '/index.html';
+        }
+
+        /* ===== LIGHTBOX PREVIEW & ZOOM FOTO (VERSI BERSIH) ===== */
         let currentZoom = 1;
+        let panX = 0, panY = 0;
+        let isDragging = false;
+        let startX = 0, startY = 0;
+
+        function applyTransform() {
+            const img = document.getElementById('lightboxImg');
+            img.style.transform = `translate(${panX}px, ${panY}px) scale(${currentZoom})`;
+            const label = document.getElementById('lightboxZoomLabel');
+            if (label) label.innerText = `${Math.round(currentZoom * 100)}%`;
+        }
 
         function bukaLightbox(src) {
             const overlay = document.getElementById('fotoLightbox');
             const img = document.getElementById('lightboxImg');
             img.src = src;
             currentZoom = 1;
-            img.style.transform = 'scale(1)';
-            img.style.cursor = 'zoom-in';
+            panX = 0;
+            panY = 0;
+            applyTransform();
             overlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
         }
 
         function tutupLightbox(e) {
-            // Tutup hanya jika klik tombol X atau area gelap di luar gambar
-            if (e && e.target !== document.getElementById('fotoLightbox') && !e.target.classList.contains('lightbox-close')) {
+            const overlay = document.getElementById('fotoLightbox');
+            const wrapper = overlay.querySelector('.lightbox-img-wrapper');
+            if (e && e.target !== overlay && e.target !== wrapper && !e.target.classList.contains('lightbox-close')) {
                 return;
             }
-            document.getElementById('fotoLightbox').classList.remove('active');
+            overlay.classList.remove('active');
             document.getElementById('lightboxImg').src = '';
+            document.body.style.overflow = '';
             currentZoom = 1;
+            panX = 0;
+            panY = 0;
         }
 
         function ubahZoom(delta) {
-            currentZoom = Math.min(Math.max(currentZoom + delta, 0.5), 3);
-            const img = document.getElementById('lightboxImg');
-            img.style.transform = `scale(${currentZoom})`;
-            img.style.cursor = currentZoom > 1 ? 'zoom-out' : 'zoom-in';
+            currentZoom = Math.min(Math.max(currentZoom + delta, 0.5), 4);
+            if (currentZoom <= 1) {
+                panX = 0;
+                panY = 0;
+            }
+            applyTransform();
         }
 
         function resetZoom() {
             currentZoom = 1;
-            const img = document.getElementById('lightboxImg');
-            img.style.transform = 'scale(1)';
-            img.style.cursor = 'zoom-in';
+            panX = 0;
+            panY = 0;
+            applyTransform();
         }
 
-        function toggleZoomFoto(e) {
-            e.stopPropagation();
-            currentZoom = currentZoom > 1 ? 1 : 2;
-            const img = document.getElementById('lightboxImg');
-            img.style.transform = `scale(${currentZoom})`;
-            img.style.cursor = currentZoom > 1 ? 'zoom-out' : 'zoom-in';
-        }
+        document.getElementById('fotoLightbox').addEventListener('wheel', (e) => {
+            if (!document.getElementById('fotoLightbox').classList.contains('active')) return;
+            e.preventDefault();
+            ubahZoom(e.deltaY < 0 ? 0.2 : -0.2);
+        }, { passive: false });
 
-        // Tutup dengan tombol ESC di keyboard
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                const overlay = document.getElementById('fotoLightbox');
-                if (overlay && overlay.classList.contains('active')) {
-                    tutupLightbox();
-                }
-            }
+        const lbImg = document.getElementById('lightboxImg');
+        lbImg.addEventListener('mousedown', (e) => {
+            if (currentZoom <= 1) return;
+            isDragging = true;
+            startX = e.clientX - panX;
+            startY = e.clientY - panY;
+            lbImg.classList.add('dragging');
         });
 
-        function kompresFoto(file, maxWidth = 1000, quality = 0.7) {
-            return new Promise((resolve) => {
-                if (!file.type.startsWith('image/')) {
-                    return resolve(file);
-                }
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        const canvas = document.createElement('canvas');
-                        let width = img.width;
-                        let height = img.height;
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            panX = e.clientX - startX;
+            panY = e.clientY - startY;
+            applyTransform();
+        });
 
-                        if (width > maxWidth) {
-                            height = Math.round((height * maxWidth) / width);
-                            width = maxWidth;
-                        }
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+            lbImg.classList.remove('dragging');
+        });
 
-                        canvas.width = width;
-                        canvas.height = height;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, width, height);
-
-                        canvas.toBlob((blob) => {
-                            if (!blob) return resolve(file);
-                            const compressedFile = new File([blob], file.name.replace(/\.[^/.]+$/, '.jpg'), {
-                                type: 'image/jpeg',
-                                lastModified: Date.now()
-                            });
-                            resolve(compressedFile);
-                        }, 'image/jpeg', quality);
-                    };
-                    img.onerror = () => resolve(file);
-                    img.src = e.target.result;
-                };
-                reader.onerror = () => resolve(file);
-                reader.readAsDataURL(file);
-            });
-        }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && document.getElementById('fotoLightbox').classList.contains('active')) {
+                tutupLightbox();
+            }
+        });
 
         loadKategori();
         loadPengaduan();
     </script>
-
-    <!-- Lightbox Modal Preview & Zoom Foto -->
-    <div id="fotoLightbox" class="lightbox-overlay" onclick="tutupLightbox(event)">
-        <button type="button" class="lightbox-close" onclick="tutupLightbox()">&times;</button>
-        <div class="lightbox-img-wrapper">
-            <img id="lightboxImg" class="lightbox-img" src="" alt="Preview Foto Bukti" onclick="toggleZoomFoto(event)">
-        </div>
-        <div class="lightbox-controls" onclick="event.stopPropagation()">
-            <button type="button" class="lightbox-btn" onclick="ubahZoom(-0.25)">− Zoom Out</button>
-            <button type="button" class="lightbox-btn" onclick="resetZoom()">Reset (100%)</button>
-            <button type="button" class="lightbox-btn" onclick="ubahZoom(0.25)">+ Zoom In</button>
-        </div>
-    </div>
-
 </body>
 </html>

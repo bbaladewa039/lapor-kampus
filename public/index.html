@@ -101,6 +101,44 @@
         body:has(.modal-overlay.show) {
             overflow: hidden;
         }
+
+        /* Styling Baris Input OTP */
+        .otp-row {
+            display: flex;
+            gap: 8px;
+        }
+        .otp-row input {
+            flex: 1;
+        }
+        .btn-otp {
+            background: #faf7f2;
+            color: #e06d2c;
+            border: 1px solid #e06d2c;
+            padding: 0 14px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s;
+        }
+        .btn-otp:hover:not(:disabled) {
+            background: #e06d2c;
+            color: #ffffff;
+        }
+        .btn-otp:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .forgot-link {
+            font-size: 12.5px;
+            color: #e06d2c;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .forgot-link:hover {
+            text-decoration: underline;
+        }
     </style>
 </head>
 <body>
@@ -127,11 +165,10 @@
             <img src="img/gedung-unbaja.png" alt="Gedung Universitas Banten Jaya" onerror="this.style.display='none'">
         </div>
 
-        <!-- KARTU LOGIN / REGISTER -->
+        <!-- KARTU LOGIN / REGISTER / LUPA PASSWORD -->
         <section class="login-card">
             <!-- Sisi Kiri -->
             <div class="card-left">
-                <div class="eyebrow">PORTAL SARPRAS</div>
                 <h2 id="card-title">Masuk ke Akun Anda</h2>
 
                 <div class="role-tabs" id="role-tabs">
@@ -159,6 +196,7 @@
                     <div class="form-group">
                         <div class="label-row">
                             <label for="login-password">Kata Sandi</label>
+                            <a href="javascript:void(0)" class="forgot-link" onclick="showForgot()">Lupa kata sandi?</a>
                         </div>
                         <div class="pw-wrap">
                             <input type="password" id="login-password" placeholder="Masukkan kata sandi" required>
@@ -173,7 +211,7 @@
                     </button>
                 </form>
 
-                <!-- FORM REGISTER -->
+                <!-- FORM REGISTER (DENGAN OTP EMAIL) -->
                 <form id="register-form" class="hidden">
                     <div class="form-group">
                         <label>Nama Lengkap</label>
@@ -192,7 +230,16 @@
                     </div>
                     <div class="form-group">
                         <label>Email</label>
-                        <input type="email" id="reg-email" placeholder="email@kampus.ac.id" required>
+                        <div class="otp-row">
+                            <input type="email" id="reg-email" placeholder="email@kampus.ac.id" required>
+                            <button type="button" class="btn-otp" id="btn-otp-reg" onclick="kirimOTP('register', 'reg-email', 'btn-otp-reg')">
+                                Kirim OTP
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Kode OTP Email</label>
+                        <input type="text" id="reg-otp" maxlength="6" placeholder="Masukkan 6 digit kode OTP" required>
                     </div>
                     <div class="form-group">
                         <label>Kata Sandi</label>
@@ -205,6 +252,35 @@
                     </div>
                     <button type="submit" class="btn-submit">
                         Daftar Akun <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </form>
+
+                <!-- FORM LUPA KATA SANDI (DENGAN OTP EMAIL) -->
+                <form id="forgot-form" class="hidden">
+                    <div class="form-group">
+                        <label>Email Terdaftar</label>
+                        <div class="otp-row">
+                            <input type="email" id="forgot-email" placeholder="Masukkan email akun Anda" required>
+                            <button type="button" class="btn-otp" id="btn-otp-forgot" onclick="kirimOTP('reset', 'forgot-email', 'btn-otp-forgot')">
+                                Kirim OTP
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Kode OTP Email</label>
+                        <input type="text" id="forgot-otp" maxlength="6" placeholder="Masukkan 6 digit kode OTP" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Kata Sandi Baru</label>
+                        <div class="pw-wrap">
+                            <input type="password" id="forgot-password" placeholder="Buat kata sandi baru" required>
+                            <button type="button" class="toggle-pw" onclick="togglePassword('forgot-password', this)" title="Lihat / Sembunyikan Password">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-submit">
+                        Simpan Kata Sandi Baru <i class="fa-solid fa-arrow-right"></i>
                     </button>
                 </form>
             </div>
@@ -221,8 +297,8 @@
             <div class="modal-body">
                 <ol>
                     <li><strong>Daftar / Masuk Akun:</strong> Pilih tab <em>Mahasiswa</em>, <em>Dosen &amp; Staf</em>, atau <em>Sarpras</em> sesuai akun Anda sebelum login.</li>
+                    <li><strong>Verifikasi OTP Email:</strong> Saat mendaftar atau mengatur ulang kata sandi, masukkan email aktif lalu klik <em>Kirim OTP</em> dan cek kotak masuk/spam Anda.</li>
                     <li><strong>Buat Pengaduan:</strong> Isi judul, kategori fasilitas, lokasi gedung/ruang, deskripsi masalah, dan unggah foto bukti (opsional, maks. 5 foto).</li>
-                    <li><strong>Edit / Hapus Laporan:</strong> Selama status masih <em>Menunggu</em>, laporan dan foto bukti masih bisa diubah atau dihapus.</li>
                     <li><strong>Pantau Status &amp; Notifikasi:</strong> Cek ikon lonceng di dashboard untuk melihat pembaruan status (<em>Diproses</em>, <em>Selesai</em>, atau <em>Ditolak</em>) beserta tanggapan tim Sarpras.</li>
                 </ol>
             </div>
@@ -239,6 +315,7 @@
     <script>
         const loginForm = document.getElementById('login-form');
         const registerForm = document.getElementById('register-form');
+        const forgotForm = document.getElementById('forgot-form');
         const cardTitle = document.getElementById('card-title');
         const switchText = document.getElementById('switch-text');
         const roleTabs = document.getElementById('role-tabs');
@@ -249,6 +326,11 @@
         function clearMsg() {
             msgEl.className = 'msg';
             msgEl.innerText = '';
+        }
+
+        function setMsg(text, type = 'error') {
+            msgEl.className = `msg ${type}`;
+            msgEl.innerText = text;
         }
 
         function openPanduanModal() {
@@ -298,6 +380,7 @@
         function showLogin() {
             loginForm.classList.remove('hidden');
             registerForm.classList.add('hidden');
+            forgotForm.classList.add('hidden');
             roleTabs.classList.remove('hidden');
             cardTitle.innerText = 'Masuk ke Akun Anda';
             switchText.innerHTML = 'Belum punya akun? <a href="javascript:void(0)" onclick="showRegister()">Daftar sekarang</a>';
@@ -307,11 +390,73 @@
         function showRegister() {
             loginForm.classList.add('hidden');
             registerForm.classList.remove('hidden');
+            forgotForm.classList.add('hidden');
             roleTabs.classList.add('hidden');
             cardTitle.innerText = 'Daftar Akun Baru';
             switchText.innerHTML = 'Sudah punya akun? <a href="javascript:void(0)" onclick="showLogin()">Masuk di sini</a>';
             updateIdPlaceholder();
             clearMsg();
+        }
+
+        function showForgot() {
+            loginForm.classList.add('hidden');
+            registerForm.classList.add('hidden');
+            forgotForm.classList.remove('hidden');
+            roleTabs.classList.add('hidden');
+            cardTitle.innerText = 'Reset Kata Sandi';
+            switchText.innerHTML = 'Ingat kata sandi? <a href="javascript:void(0)" onclick="showLogin()">Kembali ke Login</a>';
+            clearMsg();
+        }
+
+        // Kirim OTP ke Email (Register / Reset Password)
+        async function kirimOTP(tipe, emailInputId, btnId) {
+            const email = document.getElementById(emailInputId).value.trim();
+            const btn = document.getElementById(btnId);
+            clearMsg();
+
+            if (!email) {
+                setMsg('Masukkan alamat email terlebih dahulu!', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = 'Mengirim...';
+
+            try {
+                const res = await fetch('/api/send-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, tipe })
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    setMsg(data.message || 'Gagal mengirim OTP!', 'error');
+                    btn.disabled = false;
+                    btn.innerText = 'Kirim OTP';
+                    return;
+                }
+
+                setMsg(data.message || 'Kode OTP berhasil dikirim ke email!', 'success');
+
+                // Countdown 60 detik sebelum bisa kirim ulang
+                let sisa = 60;
+                btn.innerText = `Kirim ulang (${sisa}s)`;
+                const timer = setInterval(() => {
+                    sisa--;
+                    if (sisa <= 0) {
+                        clearInterval(timer);
+                        btn.disabled = false;
+                        btn.innerText = 'Kirim OTP';
+                    } else {
+                        btn.innerText = `Kirim ulang (${sisa}s)`;
+                    }
+                }, 1000);
+            } catch (err) {
+                setMsg('Tidak dapat terhubung ke server.', 'error');
+                btn.disabled = false;
+                btn.innerText = 'Kirim OTP';
+            }
         }
 
         // Proses Login
@@ -330,19 +475,17 @@
                 });
                 const data = await res.json();
                 if (!res.ok) {
-                    msgEl.className = 'msg error';
-                    msgEl.innerText = data.message || 'Login gagal!';
+                    setMsg(data.message || 'Login gagal!', 'error');
                     return;
                 }
                 localStorage.setItem('user', JSON.stringify(data.user));
                 window.location.href = data.user.role === 'admin' ? '/admin.html' : '/mahasiswa.html';
             } catch (err) {
-                msgEl.className = 'msg error';
-                msgEl.innerText = 'Tidak dapat terhubung ke server.';
+                setMsg('Tidak dapat terhubung ke server.', 'error');
             }
         });
 
-        // Proses Register
+        // Proses Register + Verifikasi OTP
         registerForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             clearMsg();
@@ -355,22 +498,47 @@
                         role: document.getElementById('reg-role').value,
                         nim: document.getElementById('reg-nim').value,
                         email: document.getElementById('reg-email').value,
+                        kode_otp: document.getElementById('reg-otp').value.trim(),
                         password: document.getElementById('reg-password').value
                     })
                 });
                 const data = await res.json();
                 if (res.ok) {
-                    msgEl.className = 'msg success';
-                    msgEl.innerText = data.message;
+                    setMsg(data.message, 'success');
                     registerForm.reset();
-                    setTimeout(() => showLogin(), 1200);
+                    setTimeout(() => showLogin(), 1500);
                 } else {
-                    msgEl.className = 'msg error';
-                    msgEl.innerText = data.message || 'Registrasi gagal!';
+                    setMsg(data.message || 'Registrasi gagal!', 'error');
                 }
             } catch (err) {
-                msgEl.className = 'msg error';
-                msgEl.innerText = 'Tidak dapat terhubung ke server.';
+                setMsg('Tidak dapat terhubung ke server.', 'error');
+            }
+        });
+
+        // Proses Reset Password + Verifikasi OTP
+        forgotForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            clearMsg();
+            try {
+                const res = await fetch('/api/reset-password-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: document.getElementById('forgot-email').value.trim(),
+                        kode_otp: document.getElementById('forgot-otp').value.trim(),
+                        password_baru: document.getElementById('forgot-password').value
+                    })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    setMsg(data.message, 'success');
+                    forgotForm.reset();
+                    setTimeout(() => showLogin(), 1500);
+                } else {
+                    setMsg(data.message || 'Gagal mereset kata sandi!', 'error');
+                }
+            } catch (err) {
+                setMsg('Tidak dapat terhubung ke server.', 'error');
             }
         });
     </script>
